@@ -1,0 +1,71 @@
+name: tune-35b-a3b
+
+on:
+  push:
+    paths:
+      - '.github/workflows/tune.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 5 -o model.gguf \
+            "https://huggingface.co/bartowski/Qwen_Qwen3.5-35B-A3B-GGUF/resolve/main/Qwen_Qwen3.5-35B-A3B-IQ2_S.gguf"
+          stat -c '%s' model.gguf
+          curl -fsSL --retry 3 -o llama-cli \
+            "https://github.com/synchopate/llama-modchip/releases/download/v4.2.0/llama-cli-modchip-linux-x86_64-avx512"
+          chmod +x llama-cli
+          ./llama-cli --version 2>&1 | head -2
+          free -h
+          df -h /home/runner | tail -1
+
+      - name: Run matrix
+        run: |
+          mkdir -p results
+          export RC_TABLES_DIR=/nonexistent
+          P="用一句话说明为什么内存映射能让大模型在小内存机器上加载。"
+          run() {
+            NAME="$1"; shift
+            echo "===== $NAME : $* ====="
+            /usr/bin/time -v ./llama-cli -m model.gguf -p "$P" \
+              -c 512 -b 32 -ub 32 -ngl 0 -nr --temp 0 --seed 42 "$@" \
+              </dev/null > "results/$NAME.log" 2> "results/$NAME.time" || true
+            grep -aE "Prompt:|Generation:" "results/$NAME.log" | tail -1 || true
+            grep -aE "Maximum resident|Elapsed|Percent of CPU" "results/$NAME.time" || true
+          }
+          run t4_n64 -n 64 -t 4
+          run t2_n64 -n 64 -t 2
+          run t4_n64_rc2 -n 64 -t 4 --spec-type routecrack2
+          run t4_n16 -n 16 -t 4
+
+      - name: Publish
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "# tune result (IQ2_S on GitHub runner)"
+            echo
+            for f in t4_n64 t2_n64 t4_n64_rc2 t4_n16; do
+              echo "## $f"
+              grep -aE "Prompt:|Generation:" "results/$f.log" 2>/dev/null | tail -1 || true
+              grep -aE "Maximum resident|Elapsed|Percent of CPU" "results/$f.time" 2>/dev/null || true
+              echo
+            done
+          } > results/tune-summary.txt
+          cat results/tune-summary.txt
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add results
+          git commit -m "results: tuning matrix on GitHub runner" || true
+          git push || true
