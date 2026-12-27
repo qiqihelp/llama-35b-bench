@@ -1,0 +1,19 @@
+== env ==
+Sun Dec 27 02:47:07 UTC 2026
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+L3 cache:                                480 MiB (1 instance)
+flags: avx2 avx512_bf16 avx512_vnni avx512bw avx512dq avx512f avx512vbmi avx512vl 
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.5.1
+ninja 1.13.2
+version: 1.2.0-dev (build 13449, commit unknown)
+built with GNU 10.5.0 for Linux x86_64
+/dev/mapper/cow-root  145G   67G   79G  46% /
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       1.3Gi       1.4Gi        44Mi        13Gi        14Gi
+Swap:          3.0Gi          0B       3.0Gi
+ik_llama.cpp commit: fa3ca5b 2026-12-26 09:37:34 -0600 CUDA: fix NemoChonk expert fusion and use it for small batches (#3332)

@@ -1,0 +1,11 @@
+compile_probe_file: iqk_mul_mat.cpp
+mflags: -mavx512vl -mavx512dq -march=native -mf16c -mfma -mavx -mavx2 -mavx512f -mavx512bw -mavx512vbmi -mavx512vnni -mavx512bf16
+__AVX512F__: defined
+__AVX512BW__: defined
+__AVX512VL__: defined
+__AVX512DQ__: defined
+__AVX512VNNI__: defined
+__AVX512VBMI__: defined
+__AVX512BF16__: defined
+FANCY_SIMD_MACRO_GATE: OK
+vpdpbusd_instructions: 0
