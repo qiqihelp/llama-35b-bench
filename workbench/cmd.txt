@@ -1,8 +1,10 @@
-#id: wb-20261227-1211-07
+#id: wb-20261227-1213-08
 set -uo pipefail
 cd "$WB"
-echo "== phi_ik_t2.log =="
-cat "$WB/logs/phi_ik_t2.log" 2>/dev/null | tail -30
-echo "== phi_ik_t2.time tail =="
-tail -20 "$WB/logs/phi_ik_t2.time" 2>/dev/null
+echo "== phi_ik_t2.time head =="
+head -25 "$WB/logs/phi_ik_t2.time" 2>/dev/null
+echo "== try ik-cli on phi =="
+timeout 120 ik-cli -m "$WB/models/phi4-mini-reasoning-Q4_K_M.gguf" -p "hi" -n 4 -c 256 -t 2 -ngl 0 -fa on </dev/null 2>&1 | tail -20
+echo "== try ik-bench without -fa =="
+timeout 120 "$IKBIN/llama-bench" -m "$WB/models/phi4-mini-reasoning-Q4_K_M.gguf" -t 2 -p 64 -n 16 -r 1 2>&1 | tail -12
 echo "== done =="
