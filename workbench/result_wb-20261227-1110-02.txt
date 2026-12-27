@@ -1,0 +1,74 @@
+# workbench result
+id: wb-20261227-1110-02
+started_utc: 2026-12-27T03:09:28Z
+finished_utc: 2026-12-27T03:12:37Z
+exit_code: 0
+
+== IKBIN listing ==
+total 21128
+drwxr-xr-x  2 runner runner     4096 Dec 27 03:07 .
+drwxr-xr-x 10 runner runner     4096 Dec 27 03:07 ..
+-rwxr-xr-x  1 runner runner  4713168 Dec 27 03:06 llama-bench
+-rwxr-xr-x  1 runner runner  4596408 Dec 27 03:06 llama-cli
+-rwxr-xr-x  1 runner runner 12308760 Dec 27 03:07 llama-server
+== vpdpbusd counts ==
+llama-bench: 0
+llama-cli: 0
+llama-server: 0
+== runtime banner (ik) ==
+===== base_t4: /home/runner/wb/modchip/llama-bench-modchip-linux-x86_64-avx512 -t 4 =====
+exit=0
+| model                          |       size |     params | backend    | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  11.08 GiB |    35.51 B | CPU        |       4 |   1 |           pp512 |         49.12 ± 0.24 |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  11.08 GiB |    35.51 B | CPU        |       4 |   1 |            tg64 |          8.54 ± 0.10 |
+
+build: unknown (13449)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:48.47
+	Maximum resident set size (kbytes): 11751576
+	Exit status: 0
+===== base_t2: /home/runner/wb/modchip/llama-bench-modchip-linux-x86_64-avx512 -t 2 =====
+exit=0
+| model                          |       size |     params | backend    | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --: | --------------: | -------------------: |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  11.08 GiB |    35.51 B | CPU        |       2 |   1 |           pp512 |         46.58 ± 0.00 |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  11.08 GiB |    35.51 B | CPU        |       2 |   1 |            tg64 |          9.70 ± 0.02 |
+
+build: unknown (13449)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:48.68
+	Maximum resident set size (kbytes): 11751540
+	Exit status: 0
+===== ik_t4: /home/runner/wb/ik_llama.cpp/build/bin/llama-bench -t 4 =====
+exit=0
+| model                          |       size |     params | backend    | threads |          test |              t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------: | ---------------: |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  10.24 GiB |    34.66 B | CPU        |       4 |         pp512 |     83.06 ± 1.61 |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  10.24 GiB |    34.66 B | CPU        |       4 |          tg64 |     10.66 ± 0.22 |
+
+build: fa3ca5b (1)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:28.98
+	Maximum resident set size (kbytes): 11747268
+	Exit status: 0
+===== ik_t2: /home/runner/wb/ik_llama.cpp/build/bin/llama-bench -t 2 =====
+exit=0
+| model                          |       size |     params | backend    | threads |          test |              t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------: | ---------------: |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  10.24 GiB |    34.66 B | CPU        |       2 |         pp512 |     79.07 ± 0.70 |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  10.24 GiB |    34.66 B | CPU        |       2 |          tg64 |     11.79 ± 0.05 |
+
+build: fa3ca5b (1)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:27.78
+	Maximum resident set size (kbytes): 11747316
+	Exit status: 0
+===== ik_t2_tb4: /home/runner/wb/ik_llama.cpp/build/bin/llama-bench -t 2 -tb 4 =====
+exit=0
+| model                          |       size |     params | backend    | threads |          test |              t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------: | ---------------: |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  10.24 GiB |    34.66 B | CPU        |       4 |         pp512 |     86.75 ± 2.76 |
+| qwen35moe 35B.A3B IQ2_S - 2.5 bpw |  10.24 GiB |    34.66 B | CPU        |       2 |          tg64 |     11.80 ± 0.12 |
+
+build: fa3ca5b (1)
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:26.47
+	Maximum resident set size (kbytes): 11747280
+	Exit status: 0
+== done ==
