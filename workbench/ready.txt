@@ -1,0 +1,31 @@
+# workbench ready
+ready_utc: 2026-12-27T03:07:21Z
+WB: /home/runner/wb
+model: /home/runner/wb/model.gguf
+PATH helpers in /home/runner/wb/bin: modchip-cli modchip-bench modchip-server ik-cli ik-bench ik-server
+queue: workbench/cmd.txt  -> first line '#id: <id>', rest is bash; results: workbench/result_<id>.txt
+
+## env
+== env ==
+Sun Dec 27 02:57:11 UTC 2026
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+L3 cache:                                32 MiB (1 instance)
+flags: avx2 avx512_bf16 avx512_vnni avx512bw avx512dq avx512f avx512vbmi avx512vl 
+gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake version 4.5.1
+ninja 1.13.2
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       1.2Gi        13Gi        38Mi       1.6Gi        14Gi
+Swap:          3.0Gi          0B       3.0Gi
+/dev/root       145G   59G   86G  41% /
+
+## model
+11907962688 bytes  /home/runner/wb/model.gguf
+
+## ik_llama.cpp commit
+fa3ca5b 2026-12-26 09:37:34 -0600 CUDA: fix NemoChonk expert fusion and use it for small batches (#3332)
+vpdpbusd: vpdpbusd_instructions: 0
