@@ -1,0 +1,36 @@
+# workbench result
+id: wb-20261227-1208-06
+started_utc: 2026-12-27T04:07:40Z
+finished_utc: 2026-12-27T04:09:25Z
+exit_code: 0
+
+2491874848 bytes  /home/runner/wb/models/phi4-mini-reasoning-Q4_K_M.gguf
+===== phi_modchip_t2: /home/runner/wb/modchip/llama-bench-modchip-linux-x86_64-avx512 -t 2 =====
+exit=0
+| phi3 3B Q4_K - Medium          |   2.31 GiB |     3.84 B | CPU        |       2 |   1 |           pp512 |         51.35 ± 0.17 |
+| phi3 3B Q4_K - Medium          |   2.31 GiB |     3.84 B | CPU        |       2 |   1 |            tg64 |         11.45 ± 0.02 |
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:49.49
+	Maximum resident set size (kbytes): 2651680
+===== phi_modchip_t4: /home/runner/wb/modchip/llama-bench-modchip-linux-x86_64-avx512 -t 4 =====
+exit=0
+| phi3 3B Q4_K - Medium          |   2.31 GiB |     3.84 B | CPU        |       4 |   1 |           pp512 |         52.90 ± 0.25 |
+| phi3 3B Q4_K - Medium          |   2.31 GiB |     3.84 B | CPU        |       4 |   1 |            tg64 |         11.05 ± 0.28 |
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:44.23
+	Maximum resident set size (kbytes): 2652792
+===== phi_ik_t2: /home/runner/wb/ik_llama.cpp/build/bin/llama-bench -t 2 =====
+exit=1
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.50
+	Maximum resident set size (kbytes): 85816
+===== phi_ik_t4: /home/runner/wb/ik_llama.cpp/build/bin/llama-bench -t 4 =====
+exit=1
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.51
+	Maximum resident set size (kbytes): 85948
+===== phi_ik_t2tb4: /home/runner/wb/ik_llama.cpp/build/bin/llama-bench -t 2 -tb 4 =====
+exit=1
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.48
+	Maximum resident set size (kbytes): 85932
+===== phi_ik_t4tb4: /home/runner/wb/ik_llama.cpp/build/bin/llama-bench -t 4 -tb 4 =====
+exit=1
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.48
+	Maximum resident set size (kbytes): 85852
+== done ==
