@@ -2,18 +2,43 @@ name: chat-35b-a3b
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/chat.yml'
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   chat:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
+      - name: Probe ISA and gate
+        run: |
+          set -uo pipefail
+          FLAGS=$(grep -m1 '^flags' /proc/cpuinfo)
+          missing=0
+          for f in avx512f avx512bw avx512vl avx512dq avx512_vnni avx512vbmi avx512_bf16; do
+            if ! echo "$FLAGS" | tr ' ' '\n' | grep -qx "$f"; then
+              echo "MISSING_FLAG: $f"
+              missing=1
+            fi
+          done
+          MODEL_CPU=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)
+          if [ "$missing" -ne 0 ]; then
+            echo "ISA_GATE_FAILED on $MODEL_CPU -> re-dispatch chat.yml"
+            if curl -fsS -X POST \
+                 -H "Authorization: Bearer ${{ github.token }}" \
+                 -H "Accept: application/vnd.github+json" \
+                 "https://api.github.com/repos/${{ github.repository }}/actions/workflows/chat.yml/dispatches" \
+                 -d '{"ref":"main"}' > /dev/null; then
+              echo "RE_DISPATCHED"
+            else
+              echo "RE_DISPATCH_FAILED"
+            fi
+            exit 0
+          fi
+          echo "ISA_GATE_OK on $MODEL_CPU"
+
       - name: Checkout
         uses: actions/checkout@v4
 
