@@ -1,25 +1,8 @@
-#id: wb-20261227-1208-06
+#id: wb-20261227-1211-07
 set -uo pipefail
 cd "$WB"
-mkdir -p "$WB/models"
-PHI="$WB/models/phi4-mini-reasoning-Q4_K_M.gguf"
-if [ ! -s "$PHI" ]; then
-  curl -fsSL --retry 5 --retry-delay 3 -o "$PHI" \
-    "https://huggingface.co/bartowski/microsoft_Phi-4-mini-reasoning-GGUF/resolve/main/microsoft_Phi-4-mini-reasoning-Q4_K_M.gguf"
-fi
-stat -c '%s bytes  %n' "$PHI"
-run_bench() {
-  NAME="$1"; shift
-  echo "===== $NAME: $* ====="
-  /usr/bin/time -v "$@" -m "$PHI" -fa on -ngl 0 -b 2048 -ub 512 -p 512 -n 64 -r 2 > "$WB/logs/$NAME.log" 2> "$WB/logs/$NAME.time"
-  echo "exit=$?"
-  grep -aE "pp512|tg64|prompt eval|eval time|tokens per second" "$WB/logs/$NAME.log" | tail -8
-  grep -aE "Maximum resident|Elapsed" "$WB/logs/$NAME.time"
-}
-run_bench phi_modchip_t2 "$MCBIN/llama-bench-modchip-linux-x86_64-avx512" -t 2
-run_bench phi_modchip_t4 "$MCBIN/llama-bench-modchip-linux-x86_64-avx512" -t 4
-run_bench phi_ik_t2 "$IKBIN/llama-bench" -t 2
-run_bench phi_ik_t4 "$IKBIN/llama-bench" -t 4
-run_bench phi_ik_t2tb4 "$IKBIN/llama-bench" -t 2 -tb 4
-run_bench phi_ik_t4tb4 "$IKBIN/llama-bench" -t 4 -tb 4
+echo "== phi_ik_t2.log =="
+cat "$WB/logs/phi_ik_t2.log" 2>/dev/null | tail -30
+echo "== phi_ik_t2.time tail =="
+tail -20 "$WB/logs/phi_ik_t2.time" 2>/dev/null
 echo "== done =="
