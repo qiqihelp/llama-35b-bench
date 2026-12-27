@@ -1,15 +1,19 @@
-#id: wb-20261227-1115-03
+#id: wb-20261227-1120-04
 set -uo pipefail
 cd "$WB"
-echo "== ldd llama-cli =="
-ldd "$IKBIN/llama-cli" || true
-echo "== libs in build tree =="
-find "$WB/ik_llama.cpp/build" \( -name '*.so*' -o -name 'libggml*' -o -name 'libllama*' \) -type f | head -20
-echo "== vpdpbusd counts (all libs + bins) =="
-find "$WB/ik_llama.cpp/build" -type f \( -name '*.so*' -o -name 'llama-cli' -o -name 'llama-bench' -o -name 'llama-server' \) | while read -r f; do
-  n=$(objdump -d "$f" 2>/dev/null | grep -c vpdpbusd || true)
-  echo "$(basename "$f") [$f]: $n"
+echo "== ik-server help (relevant) =="
+ik-server --help 2>&1 | grep -iE "jinja|chat-template|reasoning|flash-attn|threads|--port|--host|-c,|--ctx-size|ubatch|--no-mmap|--mlock" | head -40
+echo "== modchip-server help (relevant) =="
+modchip-server --help 2>&1 | grep -iE "jinja|chat-template|reasoning|flash-attn|threads|--port|--host|-c,|--ctx-size|ubatch|--no-mmap|--mlock" | head -40
+echo "== cloudflared =="
+if [ ! -x "$WB/bin/cloudflared" ]; then
+  curl -fsSL --retry 3 -o "$WB/bin/cloudflared" "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64" && chmod +x "$WB/bin/cloudflared"
+fi
+"$WB/bin/cloudflared" --version 2>&1 | head -1
+echo "== fetch chat files =="
+mkdir -p "$WB/chat"
+for f in proxy.py index.html; do
+  curl -fsSL --retry 3 -o "$WB/chat/$f" "https://raw.githubusercontent.com/qiqihelp/llama-35b-bench/main/chat/$f"
+  ls -la "$WB/chat/$f"
 done
-echo "== cli runtime banner =="
-( ik-cli -m "$MODEL" -p "hi" -n 1 -c 128 -t 4 -ngl 0 -fa on </dev/null 2>&1 || true ) | grep -aE "HAVE_FANCY_SIMD|system_info|AVX512|AVX2|IQK|repack" | head -20
 echo "== done =="
