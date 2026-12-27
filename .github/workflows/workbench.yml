@@ -1,0 +1,192 @@
+name: workbench
+
+on:
+  push:
+    paths:
+      - '.github/workflows/workbench.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  WB: /home/runner/wb
+
+jobs:
+  workbench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Probe ISA and gate
+        run: |
+          set -uo pipefail
+          mkdir -p "$WB/bin" "$WB/logs" "$WB/modchip"
+          {
+            echo "== env =="
+            date -u
+            lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core|Socket|MHz|L3' || true
+            echo "flags: $(grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E 'avx512f|avx512bw|avx512vl|avx512dq|avx512_vnni|avx512vbmi|avx512_bf16|avx2' | sort -u | tr '\n' ' ')"
+            gcc --version | head -1
+            cmake --version | head -1
+            echo "ninja $(ninja --version)"
+            free -h
+            df -h /home/runner | tail -1
+          } | tee "$WB/setup-env.txt"
+          FLAGS=$(grep -m1 '^flags' /proc/cpuinfo)
+          missing=0
+          for f in avx512f avx512bw avx512vl avx512dq avx512_vnni avx512vbmi avx512_bf16; do
+            if ! echo "$FLAGS" | tr ' ' '\n' | grep -qx "$f"; then
+              echo "MISSING_FLAG: $f"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "ISA_GATE_FAILED: runner lacks full AVX-512 set; re-run to land on a Zen5 runner"
+            exit 1
+          fi
+          echo "ISA_GATE_OK"
+          cat > "$WB/bin/wb_put.py" <<'PY'
+          import sys, os, json, base64, urllib.request
+          path, local, msg = sys.argv[1], sys.argv[2], sys.argv[3]
+          data = open(local, 'rb').read()
+          api = f"https://api.github.com/repos/qiqihelp/llama-35b-bench/contents/{path}"
+          hdr = {"Authorization": f"Bearer {os.environ['GH_TOKEN']}",
+                 "Accept": "application/vnd.github+json", "User-Agent": "wb"}
+          body = {"message": msg, "content": base64.b64encode(data).decode(), "branch": "main"}
+          try:
+              req = urllib.request.Request(api + "?ref=main", headers=hdr)
+              body["sha"] = json.load(urllib.request.urlopen(req))["sha"]
+          except Exception:
+              pass
+          req = urllib.request.Request(api, data=json.dumps(body).encode(), method="PUT",
+                                       headers={**hdr, "Content-Type": "application/json"})
+          urllib.request.urlopen(req).read()
+          PY
+          chmod +x "$WB/bin/wb_put.py"
+
+      - name: Download model and modchip binaries
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 5 -o "$WB/model.gguf" \
+            "https://huggingface.co/bartowski/Qwen_Qwen3.5-35B-A3B-GGUF/resolve/main/Qwen_Qwen3.5-35B-A3B-IQ2_S.gguf"
+          stat -c '%s bytes  %n' "$WB/model.gguf" | tee "$WB/model-size.txt"
+          for b in llama-cli llama-bench llama-server; do
+            curl -fsSL --retry 3 -o "$WB/modchip/$b-modchip-linux-x86_64-avx512" \
+              "https://github.com/synchopate/llama-modchip/releases/download/v4.2.0/$b-modchip-linux-x86_64-avx512"
+            chmod +x "$WB/modchip/$b-modchip-linux-x86_64-avx512"
+            ln -sf "$WB/modchip/$b-modchip-linux-x86_64-avx512" "$WB/bin/modchip-$b"
+          done
+          ls -la "$WB/modchip" "$WB/bin"
+
+      - name: Build ik_llama.cpp
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/ikawrakow/ik_llama.cpp.git "$WB/ik_llama.cpp"
+          cd "$WB/ik_llama.cpp"
+          git log -1 --format='%h %ad %s' --date=iso | tee "$WB/ik-commit.txt"
+          if ! cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DGGML_NATIVE=ON \
+            -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON \
+            -DGGML_AVX512=ON -DGGML_AVX512_VBMI=ON -DGGML_AVX512_VNNI=ON -DGGML_AVX512_BF16=ON \
+            -DGGML_ARCH_FLAGS="-mavx512vl;-mavx512dq" \
+            -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON -DLLAMA_BUILD_SERVER=ON \
+            > "$WB/logs/ik-cmake.log" 2>&1; then
+            tail -60 "$WB/logs/ik-cmake.log"
+            exit 1
+          fi
+          if ! cmake --build build --target llama-cli llama-bench llama-server -j 4 > "$WB/logs/ik-build.log" 2>&1; then
+            tail -80 "$WB/logs/ik-build.log"
+            exit 1
+          fi
+          tail -5 "$WB/logs/ik-build.log"
+          for b in llama-cli llama-bench llama-server; do
+            ln -sf "$WB/ik_llama.cpp/build/bin/$b" "$WB/bin/ik-$b"
+          done
+          n=$(objdump -d build/bin/llama-cli | grep -c vpdpbusd || true)
+          echo "vpdpbusd_instructions: $n" | tee "$WB/vpdpbusd.txt"
+          ls -la "$WB/bin"
+
+      - name: Publish ready
+        run: |
+          set -euo pipefail
+          {
+            echo "# workbench ready"
+            echo "ready_utc: $(date -u +%FT%TZ)"
+            echo "WB: $WB"
+            echo "model: $WB/model.gguf"
+            echo "PATH helpers in $WB/bin: modchip-cli modchip-bench modchip-server ik-cli ik-bench ik-server"
+            echo "queue: workbench/cmd.txt  -> first line '#id: <id>', rest is bash; results: workbench/result_<id>.txt"
+            echo
+            echo "## env"
+            cat "$WB/setup-env.txt"
+            echo
+            echo "## model"
+            cat "$WB/model-size.txt"
+            echo
+            echo "## ik_llama.cpp commit"
+            cat "$WB/ik-commit.txt"
+            echo "vpdpbusd: $(cat "$WB/vpdpbusd.txt" 2>/dev/null || echo unknown)"
+          } > "$WB/ready.txt"
+          python3 "$WB/bin/wb_put.py" "workbench/ready.txt" "$WB/ready.txt" "wb: ready $(date -u +%FT%TZ)"
+          cat "$WB/ready.txt"
+
+      - name: Workbench loop
+        run: |
+          set -uo pipefail
+          export PATH="$WB/bin:$WB/ik_llama.cpp/build/bin:$WB/modchip:$PATH"
+          export MODEL="$WB/model.gguf"
+          export IKBIN="$WB/ik_llama.cpp/build/bin"
+          export MCBIN="$WB/modchip"
+          cd "$WB"
+          api_cmd() {
+            curl -fsSL --max-time 15 -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github.raw+json" \
+              "https://api.github.com/repos/qiqihelp/llama-35b-bench/contents/workbench/cmd.txt?ref=main&x=$(date +%s)" 2>/dev/null || true
+          }
+          LAST_ID=""
+          CMD="$(api_cmd || true)"
+          if [ -n "$CMD" ]; then
+            LAST_ID="$(printf '%s\n' "$CMD" | head -1 | sed -n 's/^#id:[[:space:]]*//p')"
+          fi
+          echo "workbench loop ready; seeded id='$LAST_ID'; $(date -u +%FT%TZ)"
+          DEADLINE=$(( $(date +%s) + 300*60 ))
+          while :; do
+            [ "$(date +%s)" -ge "$DEADLINE" ] && { echo "workbench deadline reached"; break; }
+            CMD="$(api_cmd || true)"
+            if [ -n "$CMD" ]; then
+              ID="$(printf '%s\n' "$CMD" | head -1 | sed -n 's/^#id:[[:space:]]*//p')"
+              if [ -n "$ID" ] && [ "$ID" != "$LAST_ID" ]; then
+                LAST_ID="$ID"
+                SCRIPT="$(printf '%s\n' "$CMD" | tail -n +2)"
+                echo "=== start $ID $(date -u +%FT%TZ) ==="
+                OUT="$WB/logs/cmd_$ID.out"
+                LOG="$WB/logs/result_$ID.txt"
+                START="$(date -u +%FT%TZ)"
+                ( timeout 2400 bash -c "$SCRIPT" ) > "$OUT" 2>&1
+                RC=$?
+                {
+                  echo "# workbench result"
+                  echo "id: $ID"
+                  echo "started_utc: $START"
+                  echo "finished_utc: $(date -u +%FT%TZ)"
+                  echo "exit_code: $RC"
+                  echo
+                  OUT_TEXT="$(cat "$OUT" 2>/dev/null || true)"
+                  if [ "${#OUT_TEXT}" -gt 200000 ]; then
+                    printf '%s\n' "${OUT_TEXT:0:100000}"
+                    echo "...[truncated]..."
+                    printf '%s\n' "${OUT_TEXT: -100000}"
+                  else
+                    printf '%s\n' "$OUT_TEXT"
+                  fi
+                } > "$LOG"
+                python3 "$WB/bin/wb_put.py" "workbench/result_$ID.txt" "$LOG" "wb: result $ID" || echo "put result failed"
+                echo "=== done $ID rc=$RC $(date -u +%FT%TZ) ==="
+                tail -30 "$LOG"
+              fi
+            fi
+            sleep 15
+          done
