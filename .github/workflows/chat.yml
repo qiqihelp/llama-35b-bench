@@ -24,8 +24,9 @@ jobs:
             fi
           done
           MODEL_CPU=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)
-          if [ "$missing" -ne 0 ]; then
-            echo "ISA_GATE_FAILED on $MODEL_CPU -> re-dispatch chat.yml"
+          CPUS=$(nproc)
+          if [ "$missing" -ne 0 ] || [ "$CPUS" -lt 4 ]; then
+            echo "GATE_FAILED on $MODEL_CPU ($CPUS vCPU) -> re-dispatch chat.yml"
             if curl -fsS -X POST \
                  -H "Authorization: Bearer ${{ github.token }}" \
                  -H "Accept: application/vnd.github+json" \
@@ -37,7 +38,7 @@ jobs:
             fi
             exit 0
           fi
-          echo "ISA_GATE_OK on $MODEL_CPU"
+          echo "ISA_GATE_OK on $MODEL_CPU ($CPUS vCPU)"
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -63,7 +64,7 @@ jobs:
           export RC_TABLES_DIR=/nonexistent
 
           # 1) llama-server on 127.0.0.1:8080
-          nohup ./llama-server -m model.gguf -c 8192 -b 2048 -ub 512 -t 2 -tb 4 -ngl 0 -fa on \
+          nohup ./llama-server -m model.gguf -c 8192 -b 2048 -ub 512 -t 4 -ngl 0 -fa on \
             --host 127.0.0.1 --port 8080 --jinja > server.log 2>&1 &
           echo $! > server.pid
 
@@ -112,9 +113,20 @@ jobs:
           # 5) publish url to repo
           mkdir -p results
           echo "$URL" > results/live-url.txt
+          {
+            echo "url: $URL"
+            echo "utc: $(date -u +%FT%TZ)"
+            echo "model: Phi-4-mini-reasoning Q4_K_M"
+            echo "cpu: $(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"
+            echo "vcpu: $(nproc)"
+            lscpu | grep -E '^CPU\(s\)|Thread|Core|Socket' | sed 's/^/  /' || true
+            echo "server cmd: $(tr '\0' ' ' < /proc/$(cat server.pid)/cmdline)"
+            echo "smoke:"
+            head -c 400 smoke.json; echo
+          } > results/chat-info.txt
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add results/live-url.txt
+          git add results/live-url.txt results/chat-info.txt
           git commit -m "chat: publish live chat url" || true
           git pull --rebase || true
           git push || true
