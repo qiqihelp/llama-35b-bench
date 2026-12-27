@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL --retry 5 --retry-delay 5 -o model.gguf \
-            "https://huggingface.co/bartowski/Qwen_Qwen3.5-35B-A3B-GGUF/resolve/main/Qwen_Qwen3.5-35B-A3B-IQ2_S.gguf"
+            "https://huggingface.co/bartowski/microsoft_Phi-4-mini-reasoning-GGUF/resolve/main/microsoft_Phi-4-mini-reasoning-Q4_K_M.gguf"
           stat -c '%s' model.gguf
           curl -fsSL --retry 3 -o llama-server \
             "https://github.com/synchopate/llama-modchip/releases/download/v4.2.0/llama-server-modchip-linux-x86_64-avx512"
@@ -63,7 +63,7 @@ jobs:
           export RC_TABLES_DIR=/nonexistent
 
           # 1) llama-server on 127.0.0.1:8080
-          nohup ./llama-server -m model.gguf -c 4096 -b 256 -ub 256 -t 4 -ngl 0 -nr \
+          nohup ./llama-server -m model.gguf -c 8192 -b 2048 -ub 512 -t 2 -tb 4 -ngl 0 -fa on \
             --host 127.0.0.1 --port 8080 --jinja > server.log 2>&1 &
           echo $! > server.pid
 
@@ -87,7 +87,7 @@ jobs:
           echo "--- smoke test ---"
           curl -sS --max-time 300 -X POST http://127.0.0.1:8081/api/chat \
             -H 'Content-Type: application/json' \
-            -d '{"model":"qwen3.5-35b-a3b","messages":[{"role":"user","content":"用一句话介绍你自己。"}],"max_tokens":64,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}' \
+            -d '{"model":"phi-4-mini-reasoning","messages":[{"role":"user","content":"1+1等于几？只回答结果。"}],"max_tokens":64,"stream":false}' \
             > smoke.json || true
           head -c 800 smoke.json; echo
 
