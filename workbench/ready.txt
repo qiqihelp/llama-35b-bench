@@ -1,5 +1,5 @@
 # workbench ready
-ready_utc: 2026-12-27T03:07:21Z
+ready_utc: 2026-12-27T03:54:30Z
 WB: /home/runner/wb
 model: /home/runner/wb/model.gguf
 PATH helpers in /home/runner/wb/bin: modchip-cli modchip-bench modchip-server ik-cli ik-bench ik-server
@@ -7,7 +7,7 @@ queue: workbench/cmd.txt  -> first line '#id: <id>', rest is bash; results: work
 
 ## env
 == env ==
-Sun Dec 27 02:57:11 UTC 2026
+Sun Dec 27 03:43:30 UTC 2026
 CPU(s):                                  4
 Model name:                              AMD EPYC 9V74 80-Core Processor
 Thread(s) per core:                      2
@@ -28,4 +28,4 @@ Swap:          3.0Gi          0B       3.0Gi
 
 ## ik_llama.cpp commit
 fa3ca5b 2026-12-26 09:37:34 -0600 CUDA: fix NemoChonk expert fusion and use it for small batches (#3332)
-vpdpbusd: vpdpbusd_instructions: 0
+vpdpbusd: vpdpbusd_instructions: 27873
