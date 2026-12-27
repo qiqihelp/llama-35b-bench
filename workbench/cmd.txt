@@ -1,34 +1,34 @@
-#id: wb-20261227-1218-09
+#id: wb-20261227-1224-10
 set -uo pipefail
 PHI="$WB/models/phi4-mini-reasoning-Q4_K_M.gguf"
 SRV="$MCBIN/llama-server-modchip-linux-x86_64-avx512"
-try() {
+try2() {
   NAME="$1"; shift
   echo "===== $NAME: $* ====="
-  "$SRV" -m "$PHI" -ngl 0 --jinja --host 127.0.0.1 --port 8090 "$@" > "$WB/logs/srv_$NAME.log" 2>&1 &
+  "$SRV" -m "$PHI" -ngl 0 --jinja --host 127.0.0.1 --port 8090 -t 4 -fa on -c 4096 -b 2048 -ub 512 "$@" > "$WB/logs/srv2_$NAME.log" 2>&1 &
   PID=$!
   code=000
-  for i in $(seq 1 90); do
+  for i in $(seq 1 60); do
     code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 2 http://127.0.0.1:8090/health || true)
     [ "$code" = "200" ] && break
     sleep 1
   done
-  echo "health=$code (after ${i}s)"
-  for r in 1 2; do
-    curl -sS --max-time 120 -X POST http://127.0.0.1:8090/v1/chat/completions -H 'Content-Type: application/json' \
-      -d '{"messages":[{"role":"user","content":"写一句关于春天的话。"}],"max_tokens":32,"stream":false}' | python3 -c "
-import sys,json
-d=json.load(sys.stdin); t=d.get('timings') or {}; m=d['choices'][0]['message']
-print('  run:', {k:round(v,2) for k,v in t.items() if k in ('predicted_per_second','prompt_per_second')}, '| rc:', bool(m.get('reasoning_content')), '| head:', repr(m.get('content','')[:60]))
-" 2>/dev/null || echo "  parse failed"
-  done
+  echo "health=$code"
+  curl -sS --max-time 120 -X POST http://127.0.0.1:8090/v1/chat/completions -H 'Content-Type: application/json' \
+    -d '{"messages":[{"role":"user","content":"写一句关于春天的话。"}],"max_tokens":48,"stream":false}' > "$WB/logs/resp_$NAME.json"
+  python3 -c "
+import json
+d=json.load(open('$WB/logs/resp_$NAME.json'))
+m=d['choices'][0]['message']
+print('keys:', list(m.keys()))
+print('rc:', repr((m.get('reasoning_content') or '')[:100]))
+print('content:', repr((m.get('content') or '')[:160]))
+"
   kill $PID 2>/dev/null || true
   wait $PID 2>/dev/null || true
   sleep 1
 }
-try A_t2tb4 -t 2 -tb 4 -fa on -c 4096 -b 2048 -ub 512
-try B_t4 -t 4 -fa on -c 4096 -b 2048 -ub 512
-try C_t2 -t 2 -fa on -c 4096 -b 2048 -ub 512
-try D_t4_deepseek -t 4 -fa on --reasoning-format deepseek -c 4096 -b 2048 -ub 512
-try E_t4_deepseek_c8192 -t 4 -fa on --reasoning-format deepseek -c 8192 -b 2048 -ub 512
+try2 F_default
+try2 G_deepseek --reasoning-format deepseek
+try2 H_legacy --reasoning-format deepseek-legacy
 echo "== done =="
