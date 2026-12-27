@@ -1,0 +1,95 @@
+# workbench result
+id: wb-20261227-1120-04
+started_utc: 2026-12-27T03:19:12Z
+finished_utc: 2026-12-27T03:19:12Z
+exit_code: 0
+
+== ik-server help (relevant) ==
+  -t,    --threads N              number of threads to use during generation (default: 2)
+  -tb,   --threads-batch N        number of threads to use during batch and prompt processing (default: same as --threads)
+  -tm,   --threads-mtmd N         number of threads to use during multimodal image processing (default: same as --threads-batch)
+  -td,   --threads-draft N        number of threads to use during generation (default: same as --threads)
+  -tbd,  --threads-batch-draft N  number of threads to use during batch and prompt processing (default: same as --threads-draft)
+  -c,    --ctx-size N             size of the prompt context (default: 0, 0 = loaded from model)
+  -cd,   --ctx-size-draft N       size of the prompt context for the draft model (default: 0, 0 = inherits target context for DFlash/DSpark, otherwise loaded from model)
+  -ub,   --ubatch-size N          physical maximum batch size (default: 512)
+  -no-fa, --no-flash-attn         disable Flash Attention (default: enabled)
+  -fa, --flash-attn (auto|on|off|0|1)
+  -mtmd-fa, --mtmd-flash-attn (auto|on|off|0|1)
+  -gap, --graph-attn-precision    Flash-attn precision under -sm graph (default: f16)
+         --jinja                  set custom jinja chat template (default: template taken from model's metadata)
+         --chat-template JINJA_TEMPLATE
+                                  use jinja template for chat (default: disabled)
+         --chat-template-file file_with_JINJA_TEMPLATE
+                                  load jinja template for chat from the file
+         --reasoning-format FORMAT
+                                  - deepseek: puts thoughts in `message.reasoning_content` (except in streaming mode, which behaves as `none`)
+                                  - deepseek-legacy: keeps `<think>` tags in `message.content` while also populating `message.reasoning_content`
+  -rea,  --reasoning              [on|off|auto]Use reasoning/thinking in the chat ('on', 'off', or 'auto', default: 'auto' (detect from template))
+         --reasoning-effort LEVEL 
+                                  reasoning effort level for templates and models that support it, e.g. low, medium, high, xhigh, max or none
+                                  'none' disables activation steering; in llama-cli combine it with --reasoning off to also close the thinking block
+         --chat-template-kwargs JSON
+         --reasoning-budget N     token budget for thinking: -1 for unrestricted, 0 for immediate end, N>0 for token budget (default: -1)
+         --reasoning-tokens FORMAT
+                                  exclude reasoning tokens to select the slot more accurately.
+         --reasoning-budget-message
+                                  message injected before the end-of-thinking tag when reasoning budget is exhausted (default: none)
+         --skip-chat-parsing      force a pure content parser, even if a Jinja template is specified; model will output everything in the content section, including any reasoning and/or tool calls (default: disabled)
+         --mlock                  force system to keep model in RAM rather than swapping or compressing
+  -nmm,   --no-mmap               do not memory-map model (slower load but may reduce pageouts if not using mlock)
+  -prexp-t, --prefetch-experts-threads N
+                                    - isolate: only spawn threads on CPUs on the node that execution started on
+         --host HOST              ip address to listen (default: 127.0.0.1)
+         --port PORT              port to listen (default: 8080)
+         --threads-http N         number of threads used to process HTTP requests (default: -1)
+         --chat-template JINJA_TEMPLATE
+                                  set custom jinja chat template (default: template taken from model's metadata)
+== modchip-server help (relevant) ==
+-t,    --threads N                      number of CPU threads to use during generation (default: -1)
+                                        (env: LLAMA_ARG_THREADS)
+-tb,   --threads-batch N                number of threads to use during batch and prompt processing (default:
+                                        same as --threads)
+-C,    --cpu-mask M                     CPU affinity mask: arbitrarily long hex. Complements cpu-range
+-c,    --ctx-size N                     size of the prompt context (default: 0, 0 = loaded from model)
+-ub,   --ubatch-size N                  physical maximum batch size (default: 512)
+                                        (env: LLAMA_ARG_UBATCH)
+-fa,   --flash-attn [on|off|auto]       set Flash Attention use ('on', 'off', or 'auto', default: 'auto')
+                                        - isolate: only spawn threads on CPUs on the node that execution
+                                        --load-mode, --threads, --threads-batch, --ubatch-size and
+--spec-draft-threads, -td, --threads-draft N
+                                        number of threads to use during generation (default: same as
+                                        --threads)
+--spec-draft-threads-batch, -tbd, --threads-batch-draft N
+                                        number of threads to use during batch and prompt processing (default:
+                                        same as --threads-draft)
+--spec-draft-n-ubatch N                 physical maximum batch size of the draft context, use a smaller value
+                                        to spare VRAM (default: 0 - same as --n-ubatch)
+                                        (env: LLAMA_ARG_SPEC_DRAFT_N_UBATCH)
+                                        when set without -c/--ctx-size, the shared KV pool is sized to
+--host HOST                             IP addresses to listen on, comma-separated, or UNIX socket paths
+--port PORT                             port to listen (default: 9931)
+--chat-template-kwargs STRING           sets additional params for the json template parser, must be a valid
+--threads-http N                        number of threads used to process HTTP requests (default: -1)
+                                        (env: LLAMA_ARG_THREADS_HTTP)
+--jinja, --no-jinja                     whether to use jinja template engine for chat (default: enabled)
+                                        (env: LLAMA_ARG_JINJA)
+--reasoning-format FORMAT               controls whether thought tags are allowed and/or extracted from the
+                                        - deepseek: puts thoughts in `message.reasoning_content`
+                                        also populating `message.reasoning_content`
+-rea,  --reasoning [on|off|auto]        Use reasoning/thinking in the chat ('on', 'off', or 'auto', default:
+                                        (env: LLAMA_ARG_REASONING)
+--reasoning-effort LEVEL                reasoning effort level given to the chat template: 'default' to keep
+                                        (env: LLAMA_ARG_REASONING_EFFORT)
+--reasoning-budget N                    token budget for thinking: -1 for unrestricted, 0 for immediate end,
+--reasoning-budget-message MESSAGE      message injected before the end-of-thinking tag when reasoning budget
+--reasoning-preserve, --no-reasoning-preserve
+                                        preserve reasoning trace in the full history, not just the last
+                                        compatible with certain templates having 'supports_preserve_reasoning'
+grep: write error: Broken pipe
+== cloudflared ==
+cloudflared version 2026.12.2 (built 2026-12-17-17:19 UTC)
+== fetch chat files ==
+-rw-r--r-- 1 runner runner 3220 Dec 27 03:19 /home/runner/wb/chat/proxy.py
+-rw-r--r-- 1 runner runner 15605 Dec 27 03:19 /home/runner/wb/chat/index.html
+== done ==
