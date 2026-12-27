@@ -1,0 +1,13 @@
+url: https://dosage-saved-institutional-environment.trycloudflare.com
+utc: 2026-12-27T04:24:03Z
+model: Phi-4-mini-reasoning Q4_K_M
+cpu: AMD EPYC 9V74 80-Core Processor
+vcpu: 4
+  CPU(s):                                  4
+  Model name:                              AMD EPYC 9V74 80-Core Processor
+  Thread(s) per core:                      2
+  Core(s) per socket:                      2
+  Socket(s):                               1
+server cmd: ./llama-server -m model.gguf -c 8192 -b 2048 -ub 512 -t 4 -ngl 0 -fa on --host 127.0.0.1 --port 8080 --jinja 
+smoke:
+{"choices":[{"finish_reason":"length","index":0,"message":{"role":"assistant","content":"<think>\n\nOkay, so the user is asking me, Phi, to answer what 1+1 equals. Let me start by recalling basic arithmetic. Hmm, 1 plus 1... well, in elementary math, when you add two ones, you get two. But wait, maybe they're thinking of something more"}}],"created":1798345435,"model":"model.gguf","system_fingerpr
