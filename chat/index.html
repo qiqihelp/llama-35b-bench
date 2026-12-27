@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Qwen3.5-35B-A3B · 聊天</title>
+<title>Phi-4-mini-reasoning · 聊天</title>
 <style>
   :root{
     --bg:#0b1020; --panel:#111a2e; --panel2:#16223c; --line:#22304d;
@@ -114,10 +114,10 @@
 </head>
 <body>
 <header>
-  <div class="logo">Q</div>
+  <div class="logo">Φ</div>
   <div class="titles">
-    <h1>Qwen3.5-35B-A3B</h1>
-    <span>通义千问 · 35B MoE (A3B) · GitHub Actions 免费算力</span>
+    <h1>Phi-4-mini-reasoning</h1>
+    <span>微软 · 3.8B 推理模型 · GitHub Actions 免费算力</span>
   </div>
   <div class="spacer"></div>
   <span class="pill" id="statusPill"><span class="dot" id="statusDot"></span><span id="statusText">连接中…</span></span>
@@ -132,12 +132,12 @@
 <main id="main">
   <div class="wrap" id="wrap">
     <div class="welcome" id="welcome">
-      <h2>和 350 亿参数的 MoE 模型聊一句</h2>
-      <p>后端跑在 GitHub Actions 的免费 runner 上（4 vCPU / 16 GB，IQ2_S 量化），生成速度约 5–9 tok/s。</p>
+      <h2>和 Phi-4-mini-reasoning 推理模型聊一句</h2>
+      <p>后端跑在 GitHub Actions 的免费 runner 上（4 vCPU / 16 GB，Q4_K_M 量化），生成速度约 11 tok/s；推理模型会先输出思考过程再给答案。</p>
       <div class="chips">
-        <button class="chip" data-q="用一句话解释 MoE 模型为什么省算力。">MoE 为什么省算力？</button>
-        <button class="chip" data-q="写一首关于秋天的五言绝句，并简单赏析。">写一首秋天的诗</button>
-        <button class="chip" data-q="用 Python 写一个高效读取 10GB 大文件并统计词频的示例，说明要点。">Python 读大文件</button>
+        <button class="chip" data-q="鸡兔同笼，共 35 个头、94 只脚，鸡和兔各有多少只？请逐步推理。">鸡兔同笼</button>
+        <button class="chip" data-q="9.11 和 9.9 哪个大？请仔细推理并解释。">9.11 vs 9.9</button>
+        <button class="chip" data-q="写一个 Python 函数检查字符串中的括号是否成对且顺序正确。">括号匹配</button>
       </div>
     </div>
   </div>
@@ -260,13 +260,12 @@
     controller = new AbortController();
 
     const payload = {
-      model: "qwen3.5-35b-a3b",
+      model: "phi-4-mini-reasoning",
       messages: messages.slice(-12),
       max_tokens: Number(maxTokensSel.value || 512),
       temperature: 0.7,
       top_p: 0.9,
-      stream: true,
-      chat_template_kwargs: { enable_thinking: false }
+      stream: true
     };
 
     let acc = "";
