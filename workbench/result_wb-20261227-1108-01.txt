@@ -1,0 +1,49 @@
+# workbench result
+id: wb-20261227-1108-01
+started_utc: 2026-12-27T03:08:08Z
+finished_utc: 2026-12-27T03:08:11Z
+exit_code: 0
+
+== cpu ==
+== binaries ==
+total 24
+drwxr-xr-x 2 runner runner 4096 Dec 27 03:07 .
+drwxr-xr-x 6 runner runner 4096 Dec 27 03:07 ..
+lrwxrwxrwx 1 runner runner   50 Dec 27 03:07 ik-llama-bench -> /home/runner/wb/ik_llama.cpp/build/bin/llama-bench
+lrwxrwxrwx 1 runner runner   48 Dec 27 03:07 ik-llama-cli -> /home/runner/wb/ik_llama.cpp/build/bin/llama-cli
+lrwxrwxrwx 1 runner runner   51 Dec 27 03:07 ik-llama-server -> /home/runner/wb/ik_llama.cpp/build/bin/llama-server
+lrwxrwxrwx 1 runner runner   63 Dec 27 02:58 modchip-llama-bench -> /home/runner/wb/modchip/llama-bench-modchip-linux-x86_64-avx512
+lrwxrwxrwx 1 runner runner   61 Dec 27 02:58 modchip-llama-cli -> /home/runner/wb/modchip/llama-cli-modchip-linux-x86_64-avx512
+lrwxrwxrwx 1 runner runner   64 Dec 27 02:58 modchip-llama-server -> /home/runner/wb/modchip/llama-server-modchip-linux-x86_64-avx512
+-rwxr-xr-x 1 runner runner  785 Dec 27 02:57 wb_put.py
+== vpdpbusd counts ==
+llama-cli: 0
+llama-bench: 0
+llama-server: 0
+== runtime banner (ik) ==
+===== base_t4: modchip-bench -t 4 =====
+exit=127
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.00
+	Maximum resident set size (kbytes): 1052
+	Exit status: 127
+===== base_t2: modchip-bench -t 2 =====
+exit=127
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.00
+	Maximum resident set size (kbytes): 1052
+	Exit status: 127
+===== ik_t4: ik-bench -t 4 =====
+exit=127
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.00
+	Maximum resident set size (kbytes): 1052
+	Exit status: 127
+===== ik_t2: ik-bench -t 2 =====
+exit=127
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.00
+	Maximum resident set size (kbytes): 1052
+	Exit status: 127
+===== ik_t2_tb4: ik-bench -t 2 -tb 4 =====
+exit=127
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:00.00
+	Maximum resident set size (kbytes): 1052
+	Exit status: 127
+== done ==
