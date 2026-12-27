@@ -1,36 +1,15 @@
-#id: wb-20261227-1110-02
+#id: wb-20261227-1115-03
 set -uo pipefail
 cd "$WB"
-echo "== IKBIN listing =="
-ls -la "$IKBIN" | head -30
-ln -sf "$IKBIN/llama-cli" "$WB/bin/ik-cli"
-ln -sf "$IKBIN/llama-bench" "$WB/bin/ik-bench"
-ln -sf "$IKBIN/llama-server" "$WB/bin/ik-server"
-ln -sf "$MCBIN/llama-cli-modchip-linux-x86_64-avx512" "$WB/bin/modchip-cli"
-ln -sf "$MCBIN/llama-bench-modchip-linux-x86_64-avx512" "$WB/bin/modchip-bench"
-ln -sf "$MCBIN/llama-server-modchip-linux-x86_64-avx512" "$WB/bin/modchip-server"
-echo "== vpdpbusd counts =="
-for f in "$IKBIN"/*; do
-  [ -f "$f" ] || continue
-  case "$f" in
-    *.so*|*/llama-cli|*/llama-bench|*/llama-server)
-      n=$(objdump -d "$f" 2>/dev/null | grep -c vpdpbusd || true)
-      echo "$(basename "$f"): $n" ;;
-  esac
+echo "== ldd llama-cli =="
+ldd "$IKBIN/llama-cli" || true
+echo "== libs in build tree =="
+find "$WB/ik_llama.cpp/build" \( -name '*.so*' -o -name 'libggml*' -o -name 'libllama*' \) -type f | head -20
+echo "== vpdpbusd counts (all libs + bins) =="
+find "$WB/ik_llama.cpp/build" -type f \( -name '*.so*' -o -name 'llama-cli' -o -name 'llama-bench' -o -name 'llama-server' \) | while read -r f; do
+  n=$(objdump -d "$f" 2>/dev/null | grep -c vpdpbusd || true)
+  echo "$(basename "$f") [$f]: $n"
 done
-echo "== runtime banner (ik) =="
-( ik-bench -m "$MODEL" -t 4 -p 32 -n 0 -r 1 -ngl 0 -fa on 2>&1 || true ) | grep -aE "HAVE_FANCY_SIMD|system_info|AVX512|prompt eval" | head -15 || true
-run_bench() {
-  NAME="$1"; shift
-  echo "===== $NAME: $* ====="
-  /usr/bin/time -v "$@" -m "$MODEL" -fa on -ngl 0 -b 2048 -ub 512 -p 512 -n 64 -r 2 > "$WB/logs/$NAME.log" 2> "$WB/logs/$NAME.time"
-  echo "exit=$?"
-  tail -20 "$WB/logs/$NAME.log"
-  grep -aE "Maximum resident|Elapsed|Exit status" "$WB/logs/$NAME.time" || true
-}
-run_bench base_t4 "$MCBIN/llama-bench-modchip-linux-x86_64-avx512" -t 4
-run_bench base_t2 "$MCBIN/llama-bench-modchip-linux-x86_64-avx512" -t 2
-run_bench ik_t4 "$IKBIN/llama-bench" -t 4
-run_bench ik_t2 "$IKBIN/llama-bench" -t 2
-run_bench ik_t2_tb4 "$IKBIN/llama-bench" -t 2 -tb 4
+echo "== cli runtime banner =="
+( ik-cli -m "$MODEL" -p "hi" -n 1 -c 128 -t 4 -ngl 0 -fa on </dev/null 2>&1 || true ) | grep -aE "HAVE_FANCY_SIMD|system_info|AVX512|AVX2|IQK|repack" | head -20
 echo "== done =="
