@@ -1,49 +1,25 @@
-#id: wb-20261227-1123-05
+#id: wb-20261227-1208-06
 set -uo pipefail
 cd "$WB"
-pkill -f "ik-server.*model.gguf" 2>/dev/null || true
-pkill -f "chat/proxy.py" 2>/dev/null || true
-pkill -f "cloudflared tunnel" 2>/dev/null || true
-sleep 1
-setsid nohup "$WB/bin/ik-server" -m "$WB/model.gguf" -c 4096 -b 2048 -ub 512 -t 2 -tb 4 -ngl 0 -fa on --jinja --reasoning off --host 127.0.0.1 --port 8080 > "$WB/logs/ik-server.log" 2>&1 < /dev/null &
-echo "server launched"
-code=000
-for i in $(seq 1 180); do
-  code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8080/health || true)
-  [ "$code" = "200" ] && break
-  sleep 2
-done
-echo "ik-server health=$code (after ~$((i*2))s)"
-if [ "$code" != "200" ]; then
-  echo "--- server log tail ---"; tail -60 "$WB/logs/ik-server.log"; exit 1
+mkdir -p "$WB/models"
+PHI="$WB/models/phi4-mini-reasoning-Q4_K_M.gguf"
+if [ ! -s "$PHI" ]; then
+  curl -fsSL --retry 5 --retry-delay 3 -o "$PHI" \
+    "https://huggingface.co/bartowski/microsoft_Phi-4-mini-reasoning-GGUF/resolve/main/microsoft_Phi-4-mini-reasoning-Q4_K_M.gguf"
 fi
-grep -aE "system_info|AVX512|fancy|n_ctx|context|model size|load time" "$WB/logs/ik-server.log" | head -12 || true
-cd "$WB/chat"
-UPSTREAM=http://127.0.0.1:8080 PORT=8081 setsid nohup python3 proxy.py > "$WB/logs/proxy.log" 2>&1 < /dev/null &
-sleep 1
-curl -sS -o /dev/null -w "proxy / -> %{http_code}\n" http://127.0.0.1:8081/
-curl -sS http://127.0.0.1:8081/api/status; echo
-echo "--- smoke test ---"
-time curl -sS --max-time 300 -X POST http://127.0.0.1:8081/api/chat -H 'Content-Type: application/json' \
-  -d '{"model":"qwen3.5-35b-a3b","messages":[{"role":"user","content":"用一句话介绍你自己。"}],"max_tokens":64,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}' > "$WB/logs/smoke.json"
-head -c 900 "$WB/logs/smoke.json"; echo
-setsid nohup "$WB/bin/cloudflared" tunnel --url http://127.0.0.1:8081 --no-autoupdate > "$WB/logs/tunnel.log" 2>&1 < /dev/null &
-URL=""
-for i in $(seq 1 60); do
-  URL=$(grep -aoE 'https://[a-z0-9-]+\.trycloudflare\.com' "$WB/logs/tunnel.log" | head -1 || true)
-  [ -n "$URL" ] && break
-  sleep 2
-done
-echo "tunnel url: $URL"
-if [ -z "$URL" ]; then tail -40 "$WB/logs/tunnel.log"; exit 1; fi
-code=000
-for i in $(seq 1 30); do
-  code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$URL/" || true)
-  [ "$code" = "200" ] && break
-  sleep 3
-done
-echo "public / -> $code"
-echo "$URL" > "$WB/live-url.txt"
-python3 "$WB/bin/wb_put.py" "results/live-url.txt" "$WB/live-url.txt" "chat: live url" && echo "url published"
-ps -eo pid,etime,rss,cmd | grep -E "ik-server|proxy.py|cloudflared tunnel" | grep -v grep
+stat -c '%s bytes  %n' "$PHI"
+run_bench() {
+  NAME="$1"; shift
+  echo "===== $NAME: $* ====="
+  /usr/bin/time -v "$@" -m "$PHI" -fa on -ngl 0 -b 2048 -ub 512 -p 512 -n 64 -r 2 > "$WB/logs/$NAME.log" 2> "$WB/logs/$NAME.time"
+  echo "exit=$?"
+  grep -aE "pp512|tg64|prompt eval|eval time|tokens per second" "$WB/logs/$NAME.log" | tail -8
+  grep -aE "Maximum resident|Elapsed" "$WB/logs/$NAME.time"
+}
+run_bench phi_modchip_t2 "$MCBIN/llama-bench-modchip-linux-x86_64-avx512" -t 2
+run_bench phi_modchip_t4 "$MCBIN/llama-bench-modchip-linux-x86_64-avx512" -t 4
+run_bench phi_ik_t2 "$IKBIN/llama-bench" -t 2
+run_bench phi_ik_t4 "$IKBIN/llama-bench" -t 4
+run_bench phi_ik_t2tb4 "$IKBIN/llama-bench" -t 2 -tb 4
+run_bench phi_ik_t4tb4 "$IKBIN/llama-bench" -t 4 -tb 4
 echo "== done =="
