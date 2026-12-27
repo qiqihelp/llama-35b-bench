@@ -1,0 +1,27 @@
+# workbench result
+id: wb-20261227-1218-09
+started_utc: 2026-12-27T04:18:20Z
+finished_utc: 2026-12-27T04:19:30Z
+exit_code: 0
+
+===== A_t2tb4: -t 2 -tb 4 -fa on -c 4096 -b 2048 -ub 512 =====
+health=200 (after 8s)
+  run: {'prompt_per_second': 40.75, 'predicted_per_second': 11.54} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的話。首先，我需要确定用户的需求。他可能是一个学生，或者是一个作'
+  run: {'prompt_per_second': 12.28, 'predicted_per_second': 11.75} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的話。首先，我需要确定用户的具体要求。题目是要一个关于春天'
+===== B_t4: -t 4 -fa on -c 4096 -b 2048 -ub 512 =====
+health=200 (after 8s)
+  run: {'prompt_per_second': 40.7, 'predicted_per_second': 12.23} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的話。首先，我需要确定用户的具体需求。是要创作诗句还是短'
+  run: {'prompt_per_second': 12.36, 'predicted_per_second': 12.21} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的描述。首先，我需要确定用户的具体要求。题目是直接要求写一句关于'
+===== C_t2: -t 2 -fa on -c 4096 -b 2048 -ub 512 =====
+health=200 (after 8s)
+  run: {'prompt_per_second': 38.42, 'predicted_per_second': 12.12} | rc: False | head: '<think>\n嗯，用户让写一句关于春天的話。首先，我需要确定用户的具体需求。他们可能是在求诗句、励'
+  run: {'prompt_per_second': 12.37, 'predicted_per_second': 11.88} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的話。首先，我需要确定用户的具体要求。题目是中文的，所以回答也'
+===== D_t4_deepseek: -t 4 -fa on --reasoning-format deepseek -c 4096 -b 2048 -ub 512 =====
+health=200 (after 7s)
+  run: {'prompt_per_second': 40.48, 'predicted_per_second': 12.58} | rc: False | head: '<think>\n嗯，我现在需要帮用户写一篇关于春天的文章。首先，应该确定要表达的主要信息点。春天通常'
+  run: {'prompt_per_second': 12.3, 'predicted_per_second': 12.03} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的話。首先，我需要确定他们是不是要中文的句子。题目中提到'
+===== E_t4_deepseek_c8192: -t 4 -fa on --reasoning-format deepseek -c 8192 -b 2048 -ub 512 =====
+health=200 (after 8s)
+  run: {'prompt_per_second': 40.48, 'predicted_per_second': 12.33} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的描述。首先，我需要确定用户的具体要求。题目里提到“写一句'
+  run: {'prompt_per_second': 11.4, 'predicted_per_second': 12.26} | rc: False | head: '<think>\n嗯，用户让我写一句关于春天的描述。首先，我需要确定用户的具体要求。问题看起来简单，但用户可能希望'
+== done ==
