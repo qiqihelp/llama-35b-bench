@@ -1,0 +1,10 @@
+# tune result (IQ2_S on GitHub runner, AMD EPYC 9V74, 4 vCPU, 16 GB)
+
+| 配置 | Prompt eval | Generation | 峰值 RSS | 墙钟 |
+|---|---|---|---|---|
+| t4_n64 (-t 4, -n 64) | 14.6 t/s | 5.4 t/s | 11.75 GB | 15.4s |
+| t2_n64 (-t 2, -n 64) | 13.6 t/s | 4.7 t/s | 11.75 GB | 17.5s |
+| t4_n64_rc2 (-t 4, -n 64, routecrack2) | 13.3 t/s | 6.5 t/s | 11.98 GB | 13.8s |
+| t4_n16 (-t 4, -n 16) | 14.6 t/s | 6.3 t/s | 11.75 GB | 6.1s |
+
+首次 bench（无调参，-n 16）：cold Prompt 17.2 / Generation 9.6 t/s；warm Prompt 11.7 / Generation 8.1 t/s。
