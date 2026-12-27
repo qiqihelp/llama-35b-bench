@@ -1,0 +1,114 @@
+name: bench-35b-a3b
+
+on:
+  push:
+    paths-ignore:
+      - 'results/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Probe environment
+        run: |
+          mkdir -p results
+          {
+            echo "== env =="
+            date -u
+            uname -a
+            echo "nproc=$(nproc)"
+            lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core|Socket|MHz|L3' || true
+            free -h
+            df -h / /home/runner /mnt 2>/dev/null || true
+            echo "flags: $(grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E 'avx512f|avx512_vnni|avx512_bf16|avx512vbmi|amx|avx2' | sort -u | tr '\n' ' ')"
+            echo "MemTotal: $(grep MemTotal /proc/meminfo)"
+          } | tee results/env.txt
+
+      - name: Install time
+        run: |
+          if [ ! -x /usr/bin/time ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq time
+          fi
+
+      - name: Download model and binary
+        run: |
+          set -euo pipefail
+          AVAIL_KB=$(df -Pk /home/runner | awk 'NR==2{print $4}')
+          echo "avail_kb=$AVAIL_KB"
+          if [ "$AVAIL_KB" -ge 12500000 ]; then
+            Q=IQ2_S
+          else
+            Q=IQ2_XXS
+          fi
+          echo "quant=$Q"
+          echo "quant=$Q" >> results/env.txt
+          curl -fsSL --retry 5 --retry-delay 5 -o model.gguf \
+            "https://huggingface.co/bartowski/Qwen_Qwen3.5-35B-A3B-GGUF/resolve/main/Qwen_Qwen3.5-35B-A3B-${Q}.gguf"
+          stat -c '%s %n' model.gguf | tee -a results/env.txt
+          if grep -q avx512f /proc/cpuinfo && grep -Eq 'avx512_?vnni' /proc/cpuinfo && grep -Eq 'avx512_?vbmi' /proc/cpuinfo; then
+            ISA=avx512
+          else
+            ISA=avx2
+          fi
+          echo "isa=$ISA" | tee -a results/env.txt
+          curl -fsSL --retry 3 -o llama-cli \
+            "https://github.com/synchopate/llama-modchip/releases/download/v4.2.0/llama-cli-modchip-linux-x86_64-${ISA}"
+          chmod +x llama-cli
+          ./llama-cli --version 2>&1 | head -3 | tee -a results/env.txt
+          df -h /home/runner | tail -1
+
+      - name: Run cold
+        run: |
+          export RC_TABLES_DIR=/nonexistent
+          /usr/bin/time -v ./llama-cli -m model.gguf \
+            -p "用一句话说明为什么内存映射能让大模型在小内存机器上加载。" \
+            -n 16 -c 512 -b 32 -ub 32 -t 4 -ngl 0 -nr --temp 0 --seed 42 \
+            </dev/null > results/cold.log 2> results/cold.time || true
+          echo "--- cold tail ---"
+          tail -6 results/cold.log
+
+      - name: Run warm
+        run: |
+          export RC_TABLES_DIR=/nonexistent
+          /usr/bin/time -v ./llama-cli -m model.gguf \
+            -p "用一句话说明为什么内存映射能让大模型在小内存机器上加载。" \
+            -n 16 -c 512 -b 32 -ub 32 -t 4 -ngl 0 -nr --temp 0 --seed 42 \
+            </dev/null > results/warm.log 2> results/warm.time || true
+          echo "--- warm tail ---"
+          tail -6 results/warm.log
+
+      - name: Publish results
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "# bench result"
+            echo
+            echo "## env"
+            cat results/env.txt 2>/dev/null || true
+            echo
+            echo "## cold"
+            grep -aE "Prompt:|Generation:" results/cold.log 2>/dev/null | tail -3 || true
+            grep -aE "Maximum resident|Elapsed|Exit status|Percent of CPU|Major \(|Minor \(|File system inputs" results/cold.time 2>/dev/null || true
+            echo
+            echo "## warm"
+            grep -aE "Prompt:|Generation:" results/warm.log 2>/dev/null | tail -3 || true
+            grep -aE "Maximum resident|Elapsed|Exit status|Percent of CPU|Major \(|Minor \(|File system inputs" results/warm.time 2>/dev/null || true
+            echo
+            echo "## warm log tail"
+            tail -20 results/warm.log 2>/dev/null || true
+          } > results/summary.txt
+          cat results/summary.txt
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add results
+          git commit -m "results: 35B-A3B bench on GitHub runner" || true
+          git push || true
