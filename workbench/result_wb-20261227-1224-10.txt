@@ -1,0 +1,22 @@
+# workbench result
+id: wb-20261227-1224-10
+started_utc: 2026-12-27T04:21:17Z
+finished_utc: 2026-12-27T04:21:55Z
+exit_code: 0
+
+===== F_default:  =====
+health=200
+keys: ['role', 'content']
+rc: ''
+content: '<think>\n嗯，用户让我写一句关于春天的話。首先，我需要确定用户的需求。他们可能需要一个短句，比如一句话，描述春天的特点。春天通常与花花花、温'
+===== G_deepseek: --reasoning-format deepseek =====
+health=200
+keys: ['role', 'content']
+rc: ''
+content: '<think>\n嗯，用户让我写一句关于春天的事情。首先，我需要确定用户的具体要求。他们可能是在练习中文表达，或者需要一个简短的 春 节 相关的句子。春'
+===== H_legacy: --reasoning-format deepseek-legacy =====
+health=200
+keys: ['role', 'content']
+rc: ''
+content: '<think>\n嗯，用户让我写一句关于春天的事情。首先，我需要确定用户的具体要求。他给的例子名字是Phi，一个AI数学专家，所以可能希望得到一个有节奏或数学相关的答案'
+== done ==
