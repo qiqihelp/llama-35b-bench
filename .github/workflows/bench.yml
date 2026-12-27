@@ -1,9 +1,6 @@
 name: bench-35b-a3b
 
 on:
-  push:
-    paths-ignore:
-      - 'results/**'
   workflow_dispatch:
 
 permissions:
