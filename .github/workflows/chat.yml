@@ -1,0 +1,98 @@
+name: chat-35b-a3b
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/chat.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  chat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download model and binaries
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 --retry-delay 5 -o model.gguf \
+            "https://huggingface.co/bartowski/Qwen_Qwen3.5-35B-A3B-GGUF/resolve/main/Qwen_Qwen3.5-35B-A3B-IQ2_S.gguf"
+          stat -c '%s' model.gguf
+          curl -fsSL --retry 3 -o llama-server \
+            "https://github.com/synchopate/llama-modchip/releases/download/v4.2.0/llama-server-modchip-linux-x86_64-avx512"
+          chmod +x llama-server
+          curl -fsSL --retry 3 -o cloudflared \
+            "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
+          chmod +x cloudflared
+          ./llama-server --version 2>&1 | head -2
+          ./cloudflared --version
+
+      - name: Start chat service
+        run: |
+          set -euo pipefail
+          export RC_TABLES_DIR=/nonexistent
+
+          # 1) llama-server on 127.0.0.1:8080
+          nohup ./llama-server -m model.gguf -c 4096 -b 256 -ub 256 -t 4 -ngl 0 -nr \
+            --host 127.0.0.1 --port 8080 --jinja > server.log 2>&1 &
+          echo $! > server.pid
+
+          echo "waiting for llama-server..."
+          code=000
+          for i in $(seq 1 150); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8080/health || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          echo "llama-server health=$code"
+          if [ "$code" != "200" ]; then tail -60 server.log; exit 1; fi
+
+          # 2) proxy on 127.0.0.1:8081 (serves chat page + streams completions)
+          UPSTREAM=http://127.0.0.1:8080 PORT=8081 nohup python3 chat/proxy.py > proxy.log 2>&1 &
+          echo $! > proxy.pid
+          sleep 1
+          curl -sS -o /dev/null -w "proxy / -> %{http_code}\n" http://127.0.0.1:8081/
+
+          # 3) smoke test (also warms up the server)
+          echo "--- smoke test ---"
+          curl -sS --max-time 300 -X POST http://127.0.0.1:8081/api/chat \
+            -H 'Content-Type: application/json' \
+            -d '{"model":"qwen3.5-35b-a3b","messages":[{"role":"user","content":"用一句话介绍你自己。"}],"max_tokens":64,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}' \
+            > smoke.json || true
+          head -c 800 smoke.json; echo
+
+          # 4) cloudflared quick tunnel
+          nohup ./cloudflared tunnel --url http://127.0.0.1:8081 --no-autoupdate > tunnel.log 2>&1 &
+          echo $! > tunnel.pid
+          URL=""
+          for i in $(seq 1 60); do
+            URL=$(grep -aoE 'https://[a-z0-9-]+\.trycloudflare\.com' tunnel.log | head -1 || true)
+            [ -n "$URL" ] && break
+            sleep 2
+          done
+          echo "tunnel url: $URL"
+          if [ -z "$URL" ]; then tail -40 tunnel.log; exit 1; fi
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$URL/" || true)
+            [ "$code" = "200" ] && break
+            sleep 3
+          done
+          echo "public / -> $code"
+
+          # 5) publish url to repo
+          mkdir -p results
+          echo "$URL" > results/live-url.txt
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add results/live-url.txt
+          git commit -m "chat: publish live chat url" || true
+          git pull --rebase || true
+          git push || true
+
+          # 6) keep alive until job timeout (~5.8h max)
+          sleep 20000
