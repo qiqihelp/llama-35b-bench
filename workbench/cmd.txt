@@ -1,19 +1,49 @@
-#id: wb-20261227-1120-04
+#id: wb-20261227-1123-05
 set -uo pipefail
 cd "$WB"
-echo "== ik-server help (relevant) =="
-ik-server --help 2>&1 | grep -iE "jinja|chat-template|reasoning|flash-attn|threads|--port|--host|-c,|--ctx-size|ubatch|--no-mmap|--mlock" | head -40
-echo "== modchip-server help (relevant) =="
-modchip-server --help 2>&1 | grep -iE "jinja|chat-template|reasoning|flash-attn|threads|--port|--host|-c,|--ctx-size|ubatch|--no-mmap|--mlock" | head -40
-echo "== cloudflared =="
-if [ ! -x "$WB/bin/cloudflared" ]; then
-  curl -fsSL --retry 3 -o "$WB/bin/cloudflared" "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64" && chmod +x "$WB/bin/cloudflared"
-fi
-"$WB/bin/cloudflared" --version 2>&1 | head -1
-echo "== fetch chat files =="
-mkdir -p "$WB/chat"
-for f in proxy.py index.html; do
-  curl -fsSL --retry 3 -o "$WB/chat/$f" "https://raw.githubusercontent.com/qiqihelp/llama-35b-bench/main/chat/$f"
-  ls -la "$WB/chat/$f"
+pkill -f "ik-server.*model.gguf" 2>/dev/null || true
+pkill -f "chat/proxy.py" 2>/dev/null || true
+pkill -f "cloudflared tunnel" 2>/dev/null || true
+sleep 1
+setsid nohup "$WB/bin/ik-server" -m "$WB/model.gguf" -c 4096 -b 2048 -ub 512 -t 2 -tb 4 -ngl 0 -fa on --jinja --reasoning off --host 127.0.0.1 --port 8080 > "$WB/logs/ik-server.log" 2>&1 < /dev/null &
+echo "server launched"
+code=000
+for i in $(seq 1 180); do
+  code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:8080/health || true)
+  [ "$code" = "200" ] && break
+  sleep 2
 done
+echo "ik-server health=$code (after ~$((i*2))s)"
+if [ "$code" != "200" ]; then
+  echo "--- server log tail ---"; tail -60 "$WB/logs/ik-server.log"; exit 1
+fi
+grep -aE "system_info|AVX512|fancy|n_ctx|context|model size|load time" "$WB/logs/ik-server.log" | head -12 || true
+cd "$WB/chat"
+UPSTREAM=http://127.0.0.1:8080 PORT=8081 setsid nohup python3 proxy.py > "$WB/logs/proxy.log" 2>&1 < /dev/null &
+sleep 1
+curl -sS -o /dev/null -w "proxy / -> %{http_code}\n" http://127.0.0.1:8081/
+curl -sS http://127.0.0.1:8081/api/status; echo
+echo "--- smoke test ---"
+time curl -sS --max-time 300 -X POST http://127.0.0.1:8081/api/chat -H 'Content-Type: application/json' \
+  -d '{"model":"qwen3.5-35b-a3b","messages":[{"role":"user","content":"用一句话介绍你自己。"}],"max_tokens":64,"stream":false,"chat_template_kwargs":{"enable_thinking":false}}' > "$WB/logs/smoke.json"
+head -c 900 "$WB/logs/smoke.json"; echo
+setsid nohup "$WB/bin/cloudflared" tunnel --url http://127.0.0.1:8081 --no-autoupdate > "$WB/logs/tunnel.log" 2>&1 < /dev/null &
+URL=""
+for i in $(seq 1 60); do
+  URL=$(grep -aoE 'https://[a-z0-9-]+\.trycloudflare\.com' "$WB/logs/tunnel.log" | head -1 || true)
+  [ -n "$URL" ] && break
+  sleep 2
+done
+echo "tunnel url: $URL"
+if [ -z "$URL" ]; then tail -40 "$WB/logs/tunnel.log"; exit 1; fi
+code=000
+for i in $(seq 1 30); do
+  code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$URL/" || true)
+  [ "$code" = "200" ] && break
+  sleep 3
+done
+echo "public / -> $code"
+echo "$URL" > "$WB/live-url.txt"
+python3 "$WB/bin/wb_put.py" "results/live-url.txt" "$WB/live-url.txt" "chat: live url" && echo "url published"
+ps -eo pid,etime,rss,cmd | grep -E "ik-server|proxy.py|cloudflared tunnel" | grep -v grep
 echo "== done =="
