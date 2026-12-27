@@ -1,0 +1,29 @@
+#id: wb-20261227-1108-01
+set -uo pipefail
+cd "$WB"
+echo "== cpu =="
+grep -m1 'Model name' /proc/cpuinfo || true
+echo "== binaries =="
+ls -la "$WB/bin"
+echo "== vpdpbusd counts =="
+for f in "$IKBIN"/llama-cli "$IKBIN"/llama-bench "$IKBIN"/llama-server "$IKBIN"/libggml*.so*; do
+  [ -f "$f" ] || continue
+  n=$(objdump -d "$f" 2>/dev/null | grep -c vpdpbusd || true)
+  echo "$(basename "$f"): $n"
+done
+echo "== runtime banner (ik) =="
+ik-bench -m "$MODEL" -t 4 -p 32 -n 0 -r 1 -ngl 0 -fa on 2>&1 | grep -aE "HAVE_FANCY_SIMD|system_info|AVX512|prompt eval" | head -12 || true
+run_bench() {
+  NAME="$1"; shift
+  echo "===== $NAME: $* ====="
+  /usr/bin/time -v "$@" -m "$MODEL" -fa on -ngl 0 -b 2048 -ub 512 -p 512 -n 64 -r 2 > "$WB/logs/$NAME.log" 2> "$WB/logs/$NAME.time"
+  echo "exit=$?"
+  tail -20 "$WB/logs/$NAME.log"
+  grep -aE "Maximum resident|Elapsed|Exit status" "$WB/logs/$NAME.time" || true
+}
+run_bench base_t4 modchip-bench -t 4
+run_bench base_t2 modchip-bench -t 2
+run_bench ik_t4 ik-bench -t 4
+run_bench ik_t2 ik-bench -t 2
+run_bench ik_t2_tb4 ik-bench -t 2 -tb 4
+echo "== done =="
