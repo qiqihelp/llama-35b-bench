@@ -123,8 +123,9 @@
   <span class="pill" id="statusPill"><span class="dot" id="statusDot"></span><span id="statusText">连接中…</span></span>
   <select id="maxTokens" title="最大输出长度">
     <option value="256">简短 256</option>
-    <option value="512" selected>标准 512</option>
-    <option value="1024">详细 1024</option>
+    <option value="512">标准 512</option>
+    <option value="1024" selected>详细 1024</option>
+    <option value="2048">推理 2048</option>
   </select>
   <button class="btn" id="clearBtn" title="清空对话">清空</button>
 </header>
@@ -269,11 +270,21 @@
     };
 
     let acc = "";
+    let rawAcc = "";
     let thinkAcc = "";
     let usageTokens = null;
     let firstTokenAt = 0;
     const startedAt = performance.now();
     let thinkDiv = null;
+    function renderThink() {
+      if (!thinkAcc) return;
+      if (!thinkDiv) {
+        thinkDiv = document.createElement("div");
+        thinkDiv.className = "think";
+        el.bubble.parentNode.insertBefore(thinkDiv, el.bubble);
+      }
+      thinkDiv.textContent = thinkAcc;
+    }
 
     try {
       const resp = await fetch("/api/chat", {
@@ -318,19 +329,31 @@
           const delta = ch.delta || {};
           if (delta.reasoning_content) {
             thinkAcc += delta.reasoning_content;
-            if (!thinkDiv) {
-              thinkDiv = document.createElement("div");
-              thinkDiv.className = "think";
-              el.bubble.parentNode.insertBefore(thinkDiv, el.bubble);
-            }
-            thinkDiv.textContent = thinkAcc;
+            renderThink();
             scrollToBottom();
           }
           if (delta.content) {
             if (!firstTokenAt) firstTokenAt = performance.now();
-            acc += delta.content;
-            el.bubble.classList.remove("pending");
-            el.bubble.textContent = acc;
+            rawAcc += delta.content;
+            let thinkPart = "", answerPart = "";
+            const openIdx = rawAcc.indexOf("");
+            if (openIdx >= 0) {
+              const closeIdx = rawAcc.indexOf("", openIdx + 7);
+              if (closeIdx >= 0) {
+                thinkPart = rawAcc.slice(openIdx + 7, closeIdx);
+                answerPart = rawAcc.slice(closeIdx + 8);
+              } else {
+                thinkPart = rawAcc.slice(openIdx + 7);
+              }
+            } else {
+              answerPart = rawAcc;
+            }
+            if (thinkPart) { thinkAcc = thinkPart; renderThink(); }
+            acc = answerPart;
+            if (acc) {
+              el.bubble.classList.remove("pending");
+              el.bubble.textContent = acc;
+            }
             scrollToBottom();
           }
           if (ch.finish_reason) {
@@ -348,7 +371,7 @@
       } else if (acc) {
         meta = "用时 " + elapsed.toFixed(1) + "s";
       }
-      finishMessage(el, acc || "（没有返回内容）", meta);
+      finishMessage(el, acc || "（思考过程占满了输出上限，没有生成最终回答——把输出长度调大再试一次）", meta);
       messages.push({ role: "assistant", content: acc });
     } catch (err) {
       if (err && err.name === "AbortError") {
