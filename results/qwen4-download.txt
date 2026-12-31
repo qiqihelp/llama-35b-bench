@@ -1,0 +1,36 @@
+== env ==
+utc: 2026-12-31T22:37:09Z
+Linux runnervmtxfie 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux
+nproc=4
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+L3 cache:                                32 MiB (1 instance)
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       906Mi        13Gi        40Mi       1.6Gi        14Gi
+Swap:          3.0Gi          0B       3.0Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   59G   86G  41% /
+/dev/root       145G   59G   86G  41% /
+model_repo=Qwen/Qwen4-35B-A3B-FP8
+disk_avail_before_gib=85.5
+download_start_utc=2026-12-31T22:37:13Z
+elapsed_s=288
+downloaded_bytes=60201813176
+downloaded_gib=56.07
+files=168
+avg_MBps=209.0
+disk_avail_after_gib=29.5
+index_shards=33 missing_shards=0
+config.json=present
+tokenizer.json=absent
+tokenizer_config.json=present
+preprocessor_config.json=present
+generation_config.json=present
+
+== final ==
+cpu: AMD EPYC 9V45 96-Core Processor
+utc: 2026-12-31T22:42:01Z
+/dev/root       145G  115G   30G  80% /
