@@ -10,7 +10,7 @@ on:
       quant:
         description: "GGUF quant directory in unsloth/Qwen4-35B-A3B-GGUF"
         required: false
-        default: "UD-IQ2_XXS"
+        default: "UD-IQ1_S"
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ concurrency:
 
 env:
   TARGET_CPU: "AMD EPYC 9V45"
-  QUANT: ${{ inputs.quant || 'UD-IQ2_XXS' }}
+  QUANT: ${{ inputs.quant || 'UD-IQ1_S' }}
   GGUF_REPO: unsloth/Qwen4-35B-A3B-GGUF
   LLAMA_TAG: b13876
   WORK: /home/runner/qwen4chat
@@ -126,7 +126,7 @@ jobs:
           nohup "$WORK/llama/llama-server" \
             -m "$MODEL_FILE" \
             --alias "$MODEL_ALIAS" \
-            -c 8192 -b 512 -ub 128 -t 4 -tb 4 -ngl 0 -np 1 \
+            -c 8192 -b 2048 -ub 512 -t 4 -tb 4 -ngl 0 -np 1 \
             -fa on --jinja --reasoning off \
             --host 127.0.0.1 --port 8080 \
             > "$WORK/server.log" 2>&1 &
