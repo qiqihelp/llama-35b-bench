@@ -32,4 +32,7 @@ version: 1.3.0-dev (build 13876, commit 6ea86e841)
 built with GNU 11.4.0 for Linux x86_64
 cloudflared version 2026.12.2 (built 2026-12-17-17:19 UTC)
 models:
-{"models":[{"name":"qwen4-35b-a3b","model":"qwen4-35b-a3b","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization_level":""}}],"object":"list","data":[{"id":"qwen4-35b-a3b","aliases":["qwen4-35b-a3b"],"tags":[],"object":"model","architecture":{"input_modalities":["text"],"output_modalities":["text"]},"created":1798757221,"owned_by":"llamacpp","meta":{"vocab_type":2,"n_vocab":248320,"n_ctx":8192,"n_ctx_train":1048576,"n_embd":2048,"n_params":56376690560,"size":23905869312,"ftype":"IQ2_XXS - 2.0625 bpw"}}]}
+{"models":[{"name":"qwen4-35b-a3b","model":"qwen4-35b-a3b","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization_level":""}}],"object":"list","data":[{"id":"qwen4-35b-a3b","aliases":["qwen4-35b-a3b"],"tags":[],"object":"model","architecture":{"input_modalities":["text"],"output_modalities":["text"]},"created":1798757221,"owned_by":"llamacpp","meta":{"vocab_type":2,"n_vocab":248320,"n_ctx":8192,"n_ctx_train":1048576,"n_embd":2048,"n_params":56376690560,"size":23905869312,"ftype":"IQ2_XXS - 2.0625 bpw"}}]}smoke:
+smoke_ok=True
+smoke_content=2
+smoke_finish_reason=stop
