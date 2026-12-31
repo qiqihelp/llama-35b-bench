@@ -1,0 +1,35 @@
+url: https://hide-jail-drug-experimental.trycloudflare.com
+openai_base: https://hide-jail-drug-experimental.trycloudflare.com/v1
+model: qwen4-35b-a3b
+quant: UD-IQ2_XXS
+started_utc: 2026-12-31T22:47:09Z
+ttl: about 5.4 hours (until this GitHub Actions job ends)
+cpu: AMD EPYC 9V45 96-Core Processor
+vcpu: 4
+server cmd: /home/runner/qwen4chat/llama/llama-server -m /home/runner/qwen4chat/model/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf --alias qwen4-35b-a3b -c 8192 -b 512 -ub 128 -t 4 -tb 4 -ngl 0 -np 1 -fa on --jinja --reasoning off --host 127.0.0.1 --port 8080 
+env:
+== env ==
+utc: 2026-12-31T22:44:42Z
+Linux runnervmtxfie 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux
+nproc=4
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+L3 cache:                                32 MiB (1 instance)
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       938Mi        13Gi        43Mi       1.7Gi        14Gi
+Swap:          3.0Gi          0B       3.0Gi
+/dev/root       145G   59G   86G  41% /
+quant=UD-IQ2_XXS
+model_file=/home/runner/qwen4chat/model/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+download_elapsed_s=117
+model_bytes=12396617824
+shards=2
+/dev/root       145G   82G   64G  57% /
+version: 1.3.0-dev (build 13876, commit 6ea86e841)
+built with GNU 11.4.0 for Linux x86_64
+cloudflared version 2026.12.2 (built 2026-12-17-17:19 UTC)
+models:
+{"models":[{"name":"qwen4-35b-a3b","model":"qwen4-35b-a3b","modified_at":"","size":"","digest":"","type":"model","description":"","tags":[""],"capabilities":["completion"],"parameters":"","details":{"parent_model":"","format":"gguf","family":"","families":[""],"parameter_size":"","quantization_level":""}}],"object":"list","data":[{"id":"qwen4-35b-a3b","aliases":["qwen4-35b-a3b"],"tags":[],"object":"model","architecture":{"input_modalities":["text"],"output_modalities":["text"]},"created":1798757221,"owned_by":"llamacpp","meta":{"vocab_type":2,"n_vocab":248320,"n_ctx":8192,"n_ctx_train":1048576,"n_embd":2048,"n_params":56376690560,"size":23905869312,"ftype":"IQ2_XXS - 2.0625 bpw"}}]}
