@@ -111,6 +111,7 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
+          mkdir -p results/nb
           {
             echo "# nb-vnni result"
             echo
