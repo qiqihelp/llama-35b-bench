@@ -1,0 +1,129 @@
+name: nb-vnni
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gate on CPU model (AMD EPYC 9V45)
+        id: gate
+        run: |
+          set -euo pipefail
+          CPU=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p')
+          echo "CPU_MODEL=$CPU"
+          echo "CPU_MODEL=$CPU" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$CPU" != *"9V45"* ]]; then
+            echo "NOT_TARGET: got '$CPU', want EPYC 9V45" >> "$GITHUB_STEP_SUMMARY"
+            echo "NOT_TARGET=$CPU"
+            exit 42
+          fi
+          echo "TARGET=1" >> "$GITHUB_OUTPUT"
+
+      - name: Probe environment
+        run: |
+          set -euo pipefail
+          mkdir -p results/nb
+          {
+            echo "== env =="
+            date -u
+            uname -a
+            echo "nproc=$(nproc)"
+            lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Core|Socket|MHz|L1d|L2|L3|NUMA' || true
+            free -h
+            df -h / /home/runner 2>/dev/null || true
+            echo "flags: $(grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep -E 'avx512f|avx512_vnni|avx512_bf16|avx512vbmi|avx512vl|amx|avx_vnni|avx2' | sort -u | tr '\n' ' ')"
+            cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null || true
+          } | tee results/nb/env.txt
+
+      - name: Install toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-14 g++-14 cmake ninja-build || true
+          (gcc-14 --version | head -1) || (gcc --version | head -1)
+          cmake --version | head -1
+
+      - name: Build llama.cpp (master + Q4_K AVX512 VNNI+VBMI patch)
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 5 -o /tmp/llama.tar.gz \
+            "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/heads/master"
+          mkdir -p /tmp/llama-src
+          tar -xzf /tmp/llama.tar.gz -C /tmp/llama-src --strip-components=1
+          cd /tmp/llama-src
+          git init -q && git add -A && git -c user.email=a@b -c user.name=a commit -qm base
+          git apply --verbose "$GITHUB_WORKSPACE/patches/q4k_vnni.patch"
+          grep -n "ggml_gemm_q4_K_8x8_q8_K_vnni" ggml/src/ggml-cpu/arch/x86/repack.cpp | head -3
+          grep -n "__AVX512VNNI__" ggml/src/ggml-cpu/arch/x86/quants.c | head -3
+          CC=gcc; CXX=g++
+          if command -v gcc-14 >/dev/null 2>&1; then CC=gcc-14; CXX=g++-14; fi
+          echo "compiler: $CC"
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX \
+            -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DGGML_BACKEND_DL=OFF
+          cmake --build build --target llama-bench llama-cli -j 4
+          ./build/bin/llama-bench --version 2>&1 | head -3 | tee /tmp/buildinfo.txt
+          $CC --version | head -1 | tee -a /tmp/buildinfo.txt
+
+      - name: Download models
+        run: |
+          set -euo pipefail
+          mkdir -p /home/runner/models
+          curl -fsSL --retry 5 --retry-delay 3 -o /home/runner/models/Q4_K_M.gguf \
+            "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q4_K_M.gguf"
+          curl -fsSL --retry 5 --retry-delay 3 -o /home/runner/models/Q8_0.gguf \
+            "https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF/resolve/main/Nanbeige4.3-3B-Q8_0.gguf"
+          ls -l /home/runner/models
+          df -h /home/runner | tail -1
+
+      - name: Bench Q4_K_M (VNNI kernel) and Q8_0 (CPU baseline)
+        run: |
+          set -uo pipefail
+          B=/tmp/llama-src/build/bin/llama-bench
+          Q4=/home/runner/models/Q4_K_M.gguf
+          Q8=/home/runner/models/Q8_0.gguf
+          {
+            echo "## Q4_K_M pp256/tg128"
+            $B -m $Q4 -p 256 -n 128 -t 4 -r 3 2>&1
+            echo
+            echo "## Q4_K_M pp512/tg128"
+            $B -m $Q4 -p 512 -n 128 -t 4 -r 3 2>&1
+            echo
+            echo "## Q4_K_M pp2048/tg128"
+            $B -m $Q4 -p 2048 -n 128 -t 4 -r 2 2>&1
+            echo
+            echo "## Q8_0 CPU pp512/tg128"
+            $B -m $Q8 -p 512 -n 128 -t 4 -r 3 2>&1
+            echo
+            echo "## Q4_K_M repack=0 pp256/tg128"
+            $B -m $Q4 -p 256 -n 128 -t 4 -r 3 --repack 0 2>&1
+          } | tee results/nb/bench.txt
+
+      - name: Publish results
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "# nb-vnni result"
+            echo
+            echo "## env"
+            cat results/nb/env.txt 2>/dev/null || true
+            echo
+            cat /tmp/buildinfo.txt 2>/dev/null || true
+            echo
+            cat results/nb/bench.txt 2>/dev/null || true
+          } > results/nb/summary.txt
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add results/nb patches/q4k_vnni.patch 2>/dev/null || true
+          git commit -m "results: Nanbeige4.3-3B VNNI kernel bench on $(lscpu | sed -n 's/^Model name:[[:space:]]*//p')" || true
+          git pull --rebase -q 2>/dev/null || true
+          git push || true
