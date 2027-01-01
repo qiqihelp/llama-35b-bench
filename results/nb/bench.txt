@@ -1,0 +1,39 @@
+## Q4_K_M pp256/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           pp256 |         79.56 ± 1.74 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           tg128 |          9.23 ± 0.05 |
+
+build: 7c67042 (1)
+
+## Q4_K_M pp512/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           pp512 |         75.10 ± 0.08 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           tg128 |          9.32 ± 0.02 |
+
+build: 7c67042 (1)
+
+## Q4_K_M pp2048/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |          pp2048 |         59.23 ± 0.01 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           tg128 |          9.40 ± 0.13 |
+
+build: 7c67042 (1)
+
+## Q8_0 CPU pp512/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | CPU        |       4 |           pp512 |         24.99 ± 0.15 |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | CPU        |       4 |           tg128 |          5.14 ± 0.01 |
+
+build: 7c67042 (1)
+
+## Q4_K_M repack=0 pp256/tg128
+| model                          |       size |     params | backend    | threads | rpk |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |   0 |           pp256 |         80.96 ± 0.99 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |   0 |           tg128 |          9.34 ± 0.03 |
+
+build: 7c67042 (1)

@@ -1,5 +1,65 @@
-# nb-vnni result
+# nb-vnni result (EPYC 9V45)
 
 ## env
+== env ==
+Fri Jan  1 23:32:36 UTC 2027
+Linux runnervmtxfie 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux
+nproc=4
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+L1d cache:                               96 KiB (2 instances)
+L2 cache:                                2 MiB (2 instances)
+L3 cache:                                32 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       912Mi        13Gi        40Mi       1.6Gi        14Gi
+Swap:          3.0Gi          0B       3.0Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   59G   86G  41% /
+/dev/root       145G   59G   86G  41% /
+flags: avx2 avx512_bf16 avx512_vnni avx512f avx512vbmi avx512vl avx_vnni 
 
+## bench
+## Q4_K_M pp256/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           pp256 |         79.56 ± 1.74 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           tg128 |          9.23 ± 0.05 |
 
+build: 7c67042 (1)
+
+## Q4_K_M pp512/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           pp512 |         75.10 ± 0.08 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           tg128 |          9.32 ± 0.02 |
+
+build: 7c67042 (1)
+
+## Q4_K_M pp2048/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |          pp2048 |         59.23 ± 0.01 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |           tg128 |          9.40 ± 0.13 |
+
+build: 7c67042 (1)
+
+## Q8_0 CPU pp512/tg128
+| model                          |       size |     params | backend    | threads |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | CPU        |       4 |           pp512 |         24.99 ± 0.15 |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | CPU        |       4 |           tg128 |          5.14 ± 0.01 |
+
+build: 7c67042 (1)
+
+## Q4_K_M repack=0 pp256/tg128
+| model                          |       size |     params | backend    | threads | rpk |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --: | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |   0 |           pp256 |         80.96 ± 0.99 |
+| nanbeige ?B Q4_K - Medium      |   2.60 GiB |     4.17 B | CPU        |       4 |   0 |           tg128 |          9.34 ± 0.03 |
+
+build: 7c67042 (1)
