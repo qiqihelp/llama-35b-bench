@@ -9,7 +9,7 @@ permissions:
 jobs:
   bench:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -41,68 +41,16 @@ jobs:
             echo "THP: $(cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null || echo n/a)"
           } | tee results/zendnn/env.txt
 
-      - name: Install toolchain
+      - name: Download ZenDNN bundle (b13895 + GGML_ZENDNN=ON, znver5)
         run: |
           set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq gcc-14 g++-14 cmake ninja-build || true
-          (gcc-14 --version | head -1) || (gcc --version | head -1)
-
-      - name: Build llama.cpp master + patch + ZenDNN
-        run: |
-          set -euo pipefail
-          curl -fsSL --retry 5 -o /tmp/llama.tar.gz \
-            "https://codeload.github.com/ggml-org/llama.cpp/tar.gz/refs/heads/master"
-          mkdir -p /tmp/llama-src
-          tar -xzf /tmp/llama.tar.gz -C /tmp/llama-src --strip-components=1
-          cd /tmp/llama-src
-          git init -q && git add -A && git -c user.email=a@b -c user.name=a commit -qm base
-          git apply --verbose "$GITHUB_WORKSPACE/patches/q4k_vnni.patch"
-          CC=gcc; CXX=g++
-          if command -v gcc-14 >/dev/null 2>&1; then CC=gcc-14; CXX=g++-14; fi
-          echo "compiler: $CC"
-          cmake -S . -B build-zd -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX \
-            -DGGML_NATIVE=ON -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DGGML_BACKEND_DL=OFF \
-            -DGGML_ZENDNN=ON > /tmp/zd_cmake.log 2>&1 || { tail -30 /tmp/zd_cmake.log; exit 1; }
-          set +e
-          cmake --build build-zd --target llama-bench llama-cli -j 4 > /tmp/zd_build.log 2>&1
-          rc=$?
-          set -e
-          echo "first build rc=$rc"
-          if [ $rc -ne 0 ]; then
-            echo "===== zd_build.log tail ====="
-            tail -60 /tmp/zd_build.log || true
-            echo "===== zendnn stamp dir ====="
-            ls -la build-zd/_deps/zendnn-prefix/src/zendnn-stamp/ 2>/dev/null || true
-            echo "===== *_err.log ====="
-            for f in $(find build-zd/_deps/zendnn-prefix -name '*err.log' 2>/dev/null | head -3); do echo "--- $f"; tail -40 "$f"; done
-            echo "===== zendnn build/install ====="
-            ls -la build-zd/_deps/zendnn-prefix/build/install/ 2>/dev/null || true
-            LIB=$(find build-zd/_deps/zendnn-prefix -path '*install*' -name 'libzendnnl.so' 2>/dev/null | head -1 || true)
-            echo "libzendnnl(installed): $LIB"
-            if [ -n "$LIB" ]; then
-              ROOT=$(dirname "$(dirname "$(dirname "$LIB")")")
-              echo "ZENDNN_ROOT=$ROOT"
-              mkdir -p build-zd/_deps/zendnn-prefix/src/zendnn-stamp
-              touch build-zd/_deps/zendnn-prefix/src/zendnn-stamp/zendnn-install
-              cmake -S . -B build-zd -DZENDNN_ROOT="$ROOT" > /tmp/zd_cmake2.log 2>&1 || true
-              set +e
-              cmake --build build-zd --target llama-bench llama-cli -j 4 > /tmp/zd_build2.log 2>&1
-              rc2=$?
-              set -e
-              echo "fallback build rc=$rc2"
-              if [ $rc2 -ne 0 ]; then
-                tail -60 /tmp/zd_build2.log || true
-                exit 1
-              fi
-            else
-              exit 1
-            fi
-          fi
-          ls -la build-zd/bin/llama-bench build-zd/bin/llama-cli
-          ./build-zd/bin/llama-bench --version 2>&1 | head -2 | tee /tmp/buildinfo.txt
-          ./build-zd/bin/llama-cli --list-devices 2>&1 | head -10 | tee -a /tmp/buildinfo.txt
+          mkdir -p /opt/zd
+          curl -fsSL --retry 5 -o /tmp/zd.tar.gz \
+            "https://github.com/qiqihelp/llama-35b-bench/releases/download/zd-bundle-v1/llama-zendnn-bin.tar.gz"
+          tar -xzf /tmp/zd.tar.gz -C /opt/zd
+          ls /opt/zd/bin | grep -E 'llama-(bench|cli)$|zendnnl'
+          /opt/zd/bin/llama-bench --version 2>&1 | head -2 | tee /tmp/buildinfo.txt
+          /opt/zd/bin/llama-cli --list-devices 2>&1 | head -6 | tee -a /tmp/buildinfo.txt
 
       - name: Download models (Q8_0 + BF16)
         run: |
@@ -115,28 +63,26 @@ jobs:
           ls -l /home/runner/models
           df -h /home/runner | tail -1
 
-      - name: Bench ZenDNN vs CPU (Q8_0, BF16)
+      - name: Bench ZenDNN (Q8_0, BF16)
         run: |
           set -uo pipefail
-          B=/tmp/llama-src/build-zd/bin/llama-bench
+          B=/opt/zd/bin/llama-bench
           Q8=/home/runner/models/Q8_0.gguf
           BF=/home/runner/models/BF16.gguf
           run() {
             local tag="$1"; shift
             echo "## $tag"
-            timeout 900 "$@" 2>&1 | grep -vE '^$' | tail -12
+            timeout 900 "$@" 2>&1 | grep -vE '^$' | tail -8
             echo
           }
           {
             echo "### Q8_0"
-            run "CPU Q8_0 pp512/tg128" $B -m $Q8 -p 512 -n 128 -t 4 -r 2 -dev CPU
             run "ZenDNN Q8_0 pp512/tg128 (fallback=0)" env GGML_ZENDNN_ADAPTIVE_FALLBACK=0 $B -m $Q8 -p 512 -n 128 -t 4 -r 2 -dev ZenDNN
             run "ZenDNN Q8_0 pp2048/tg128 (fallback=0)" env GGML_ZENDNN_ADAPTIVE_FALLBACK=0 $B -m $Q8 -p 2048 -n 128 -t 4 -r 2 -dev ZenDNN
             run "ZenDNN Q8_0 pp512/tg128 (fallback=0, OMP=4)" env GGML_ZENDNN_ADAPTIVE_FALLBACK=0 OMP_NUM_THREADS=4 $B -m $Q8 -p 512 -n 128 -t 4 -r 2 -dev ZenDNN
             run "ZenDNN Q8_0 pp512/tg128 (fallback=0, MATMUL_ALGO=2)" env GGML_ZENDNN_ADAPTIVE_FALLBACK=0 ZENDNNL_MATMUL_ALGO=2 $B -m $Q8 -p 512 -n 128 -t 4 -r 2 -dev ZenDNN
             run "ZenDNN Q8_0 pp512/tg128 (adaptive default)" $B -m $Q8 -p 512 -n 128 -t 4 -r 2 -dev ZenDNN
             echo "### BF16"
-            run "CPU BF16 pp512/tg128" $B -m $BF -p 512 -n 128 -t 4 -r 2 -dev CPU
             run "ZenDNN BF16 pp512/tg128 (fallback=0)" env GGML_ZENDNN_ADAPTIVE_FALLBACK=0 $B -m $BF -p 512 -n 128 -t 4 -r 2 -dev ZenDNN
             run "ZenDNN BF16 pp2048/tg128 (fallback=0)" env GGML_ZENDNN_ADAPTIVE_FALLBACK=0 $B -m $BF -p 2048 -n 128 -t 4 -r 2 -dev ZenDNN
             run "ZenDNN BF16 pp512/tg128 (fallback=0, OMP=4)" env GGML_ZENDNN_ADAPTIVE_FALLBACK=0 OMP_NUM_THREADS=4 $B -m $BF -p 512 -n 128 -t 4 -r 2 -dev ZenDNN
@@ -150,7 +96,7 @@ jobs:
           set -euo pipefail
           mkdir -p results/zendnn
           {
-            echo "# nb-zendnn result"
+            echo "# nb-zendnn result (EPYC 9V45, 4 vCPU)"
             echo
             echo "## env"
             cat results/zendnn/env.txt 2>/dev/null || true
@@ -166,7 +112,7 @@ jobs:
           git checkout -B main origin/main 2>/dev/null || git checkout -B main 2>/dev/null || true
           mkdir -p results/zendnn && cp -r /tmp/results_saved/. results/zendnn/
           git add -A results/zendnn
-          git commit -m "results: Nanbeige4.3-3B ZenDNN/BF16 bench on 9V45" || true
+          git commit -m "results: Nanbeige4.3-3B ZenDNN/BF16 bench on EPYC 9V45" || true
           for i in 1 2 3; do
             git pull --rebase -q origin main && git push -q origin main && break || sleep 5
           done
