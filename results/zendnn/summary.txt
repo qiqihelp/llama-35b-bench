@@ -1,0 +1,99 @@
+# nb-zendnn result (EPYC 9V45, 4 vCPU)
+
+## env
+== env ==
+Sat Jan  2 00:21:09 UTC 2027
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      2
+Socket(s):                               1
+L3 cache:                                32 MiB (1 instance)
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-3
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       1.1Gi        13Gi        41Mi       1.6Gi        14Gi
+Swap:          3.0Gi          0B       3.0Gi
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/root       145G   59G   86G  41% /
+/dev/root       145G   59G   86G  41% /
+flags: avx2 avx512_bf16 avx512_vnni avx512f avx512vbmi avx512vl 
+THP: always [madvise] never
+
+version: 1.3.0-dev (build 0, commit unknown)
+built with GNU 14.2.0 for Linux x86_64
+Available devices:
+  ZenDNN: ZenDNN: AMD optimized primitives backend for GGML (optimized for AMD CPUs) (0 MiB, 0 MiB free)
+
+### Q8_0
+## ZenDNN Q8_0 pp512/tg128 (fallback=0)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         77.44 ± 0.35 |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          5.02 ± 0.04 |
+build: unknown (0)
+
+## ZenDNN Q8_0 pp2048/tg128 (fallback=0)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |          pp2048 |         52.59 ± 0.25 |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          4.97 ± 0.02 |
+build: unknown (0)
+
+## ZenDNN Q8_0 pp512/tg128 (fallback=0, OMP=4)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         77.10 ± 0.32 |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          5.06 ± 0.01 |
+build: unknown (0)
+
+## ZenDNN Q8_0 pp512/tg128 (fallback=0, MATMUL_ALGO=2)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         72.45 ± 0.19 |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          4.38 ± 0.02 |
+build: unknown (0)
+
+## ZenDNN Q8_0 pp512/tg128 (adaptive default)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         76.72 ± 0.45 |
+| nanbeige ?B Q4_K - Medium      |   4.13 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          4.81 ± 0.03 |
+build: unknown (0)
+
+### BF16
+## ZenDNN BF16 pp512/tg128 (fallback=0)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         51.49 ± 5.84 |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          2.81 ± 0.05 |
+build: unknown (0)
+
+## ZenDNN BF16 pp2048/tg128 (fallback=0)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |          pp2048 |        33.82 ± 10.34 |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          2.83 ± 0.01 |
+build: unknown (0)
+
+## ZenDNN BF16 pp512/tg128 (fallback=0, OMP=4)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         55.91 ± 0.71 |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          2.87 ± 0.04 |
+build: unknown (0)
+
+## ZenDNN BF16 pp512/tg128 (fallback=0, MATMUL_ALGO=2)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         54.94 ± 1.51 |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          2.99 ± 0.01 |
+build: unknown (0)
+
+## ZenDNN BF16 pp512/tg128 (adaptive default)
+| model                          |       size |     params | backend    | threads | dev          |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | ------------ | --------------: | -------------------: |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           pp512 |         55.29 ± 0.74 |
+| nanbeige ?B BF16               |   7.77 GiB |     4.17 B | ZenDNN     |       4 | ZenDNN       |           tg128 |          2.84 ± 0.01 |
+build: unknown (0)
+
