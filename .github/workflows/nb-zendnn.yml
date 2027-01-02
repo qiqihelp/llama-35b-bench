@@ -77,8 +77,10 @@ jobs:
             ls -la build-zd/_deps/zendnn-prefix/src/zendnn-stamp/ 2>/dev/null || true
             echo "===== *_err.log ====="
             for f in $(find build-zd/_deps/zendnn-prefix -name '*err.log' 2>/dev/null | head -3); do echo "--- $f"; tail -40 "$f"; done
-            LIB=$(find build-zd -name 'libzendnnl.so' | head -1 || true)
-            echo "libzendnnl: $LIB"
+            echo "===== zendnn build/install ====="
+            ls -la build-zd/_deps/zendnn-prefix/build/install/ 2>/dev/null || true
+            LIB=$(find build-zd/_deps/zendnn-prefix -path '*install*' -name 'libzendnnl.so' 2>/dev/null | head -1 || true)
+            echo "libzendnnl(installed): $LIB"
             if [ -n "$LIB" ]; then
               ROOT=$(dirname "$(dirname "$(dirname "$LIB")")")
               echo "ZENDNN_ROOT=$ROOT"
