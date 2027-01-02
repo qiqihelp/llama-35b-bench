@@ -71,15 +71,29 @@ jobs:
           set -e
           echo "first build rc=$rc"
           if [ $rc -ne 0 ]; then
-            tail -25 /tmp/zd_build.log || true
+            echo "===== zd_build.log tail ====="
+            tail -60 /tmp/zd_build.log || true
+            echo "===== zendnn stamp dir ====="
+            ls -la build-zd/_deps/zendnn-prefix/src/zendnn-stamp/ 2>/dev/null || true
+            echo "===== *_err.log ====="
+            for f in $(find build-zd/_deps/zendnn-prefix -name '*err.log' 2>/dev/null | head -3); do echo "--- $f"; tail -40 "$f"; done
             LIB=$(find build-zd -name 'libzendnnl.so' | head -1 || true)
             echo "libzendnnl: $LIB"
             if [ -n "$LIB" ]; then
               ROOT=$(dirname "$(dirname "$(dirname "$LIB")")")
+              echo "ZENDNN_ROOT=$ROOT"
               mkdir -p build-zd/_deps/zendnn-prefix/src/zendnn-stamp
               touch build-zd/_deps/zendnn-prefix/src/zendnn-stamp/zendnn-install
               cmake -S . -B build-zd -DZENDNN_ROOT="$ROOT" > /tmp/zd_cmake2.log 2>&1 || true
+              set +e
               cmake --build build-zd --target llama-bench llama-cli -j 4 > /tmp/zd_build2.log 2>&1
+              rc2=$?
+              set -e
+              echo "fallback build rc=$rc2"
+              if [ $rc2 -ne 0 ]; then
+                tail -60 /tmp/zd_build2.log || true
+                exit 1
+              fi
             else
               exit 1
             fi
